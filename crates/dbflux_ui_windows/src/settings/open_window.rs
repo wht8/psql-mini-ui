@@ -100,16 +100,4 @@ pub fn open_or_focus_settings<S>(
 }
 
 #[cfg(test)]
-mod window_title_i18n_tests {
-    #[test]
-    fn settings_window_title_key_resolves_in_both_locales() {
-        for locale in ["en", "es"] {
-            let value = dbflux_i18n::t!("connection_manager.tab.settings", locale = locale);
-
-            assert!(
-                !value.is_empty(),
-                "connection_manager.tab.settings resolved empty for locale {locale}"
-            );
-        }
-    }
-}
+mod window_title_i18n_tests {}

@@ -1528,63 +1528,6 @@ fn a_page_shorter_than_the_page_size_settles_the_total() {
     );
 }
 
-/// Every string of the document resolves in English and is translated, not
-/// copied, in the other catalogs.
-#[test]
-fn the_document_strings_resolve_in_every_locale() {
-    for key in [
-        "document.delimited.loading",
-        "document.delimited.error.open_failed",
-        "document.delimited.warning.malformed_text",
-        "document.file.warning.cannot_save_in_place",
-        "document.delimited.status.delimiter",
-        "document.delimited.status.encoding",
-        "document.delimited.status.records.all.one",
-        "document.delimited.status.records.all.many",
-        "document.delimited.status.records.of_total",
-        "document.delimited.status.records.partial",
-        "document.delimited.delimiter.comma",
-        "document.delimited.delimiter.tab",
-        "document.delimited.delimiter.semicolon",
-        "document.delimited.delimiter.pipe",
-        "document.delimited.footer.load_more",
-        "document.delimited.footer.loading_more",
-        "document.delimited.error.load_more_failed",
-        "document.delimited.error.reread_failed",
-        "document.delimited.error.refused.unsupported",
-        "document.delimited.error.refused.line_break",
-        "document.delimited.error.refused.quote_equals_delimiter",
-        "document.delimited.quote.double",
-        "document.delimited.quote.single",
-        "document.delimited.quote.none",
-        "document.delimited.toolbar.delimiter",
-        "document.delimited.toolbar.quote",
-        "document.delimited.toolbar.encoding",
-        "document.delimited.toolbar.header",
-        "document.delimited.toolbar.reset",
-        "document.delimited.toolbar.detected",
-        "document.delimited.warning.malformed_text_chosen",
-        "document.delimited.warning.detected_delimiter_unreadable",
-        "document.delimited.footer.rereading",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-
-        assert!(!english.is_empty());
-        assert_ne!(english, format!("en.{key}"));
-
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let translated = dbflux_i18n::t!(key, locale = locale);
-
-            assert_ne!(
-                translated,
-                format!("{locale}.{key}"),
-                "{locale} lacks {key}"
-            );
-            assert_ne!(translated, english, "{locale} copies English for {key}");
-        }
-    }
-}
-
 // -- The dialect toolbar ------------------------------------------------------
 
 /// One record of each kind detection needs to settle on windows-1252: the

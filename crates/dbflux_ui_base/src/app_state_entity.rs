@@ -404,14 +404,6 @@ pub struct AppStateEntity {
     /// native-dialog / fallback-export behavior.
     save_target_override: Option<SaveTargetProvider>,
 
-    /// Update dialog requested by Settings or the startup flow, taken by the
-    /// first workspace that handles [`crate::updates::UpdateDialogRequested`].
-    pub pending_update_dialog: Option<crate::updates::UpdateDialogRequest>,
-
-    /// Label of the release whose notice was already shown this session, so
-    /// a repeated check does not raise a second toast for the same version.
-    pub notified_update_label: Option<String>,
-
     /// Reported errors, finished tasks and the read state behind the
     /// title-bar notifications center. Session-scoped.
     pub notifications: NotificationCenter,
@@ -461,8 +453,6 @@ impl AppStateEntity {
             hook_load_diagnostics,
             scripts_directory_diagnostics,
             save_target_override: None,
-            pending_update_dialog: None,
-            notified_update_label: None,
             notifications: NotificationCenter::new(),
             pending_approval_focus: None,
         })
@@ -509,8 +499,6 @@ impl AppStateEntity {
             hook_load_diagnostics,
             scripts_directory_diagnostics,
             save_target_override: None,
-            pending_update_dialog: None,
-            notified_update_label: None,
             notifications: NotificationCenter::new(),
             pending_approval_focus: None,
         })
@@ -651,7 +639,6 @@ impl EventEmitter<AuthProfileCreated> for AppStateEntity {}
 impl EventEmitter<ObjectTreeEvent> for AppStateEntity {}
 impl EventEmitter<UserErrorReported> for AppStateEntity {}
 impl EventEmitter<OpenAuditRequested> for AppStateEntity {}
-impl EventEmitter<crate::updates::UpdateDialogRequested> for AppStateEntity {}
 
 #[cfg(feature = "mcp")]
 impl EventEmitter<McpRuntimeEventRaised> for AppStateEntity {}
@@ -1087,7 +1074,7 @@ mod accent_setting_tests {
             cx.update(|cx| {
                 app_state.update(cx, |state, cx| {
                     let mut settings = state.general_settings().clone();
-                    settings.accent_dark = accent;
+                    settings.accent_light = accent;
                     state.update_general_settings(settings);
                     cx.emit(AppStateChanged);
                 });
@@ -1120,7 +1107,7 @@ mod accent_setting_tests {
                 )
                 .expect("test storage setup");
                 let mut settings = state.general_settings().clone();
-                settings.accent_dark = Some(dbflux_components::theme::palette_accent());
+                settings.accent_light = Some(dbflux_components::theme::palette_accent());
                 state.update_general_settings(settings);
                 state
             })
@@ -1146,7 +1133,7 @@ mod accent_setting_tests {
                 )
                 .expect("test storage setup");
                 let mut settings = state.general_settings().clone();
-                settings.accent_dark = Some(AccentColor::from_rgb(0x2F7D6D)); // guardrail-allow: test accent value, not a UI color
+                settings.accent_light = Some(AccentColor::from_rgb(0x2F7D6D)); // guardrail-allow: test accent value, not a UI color
                 state.update_general_settings(settings);
                 state
             })

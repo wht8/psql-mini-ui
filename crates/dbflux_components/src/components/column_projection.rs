@@ -1081,46 +1081,4 @@ mod tests {
             "reopening starts from the applied projection"
         );
     }
-
-    #[test]
-    fn picker_keys_resolve_in_every_locale() {
-        let keys = [
-            "components.column_projection.trigger",
-            "components.column_projection.search_placeholder",
-            "components.column_projection.select_all",
-            "components.column_projection.select_none",
-            "components.column_projection.selected_count",
-            "components.column_projection.apply",
-            "components.column_projection.no_match",
-            "components.column_projection.hint",
-        ];
-
-        for key in keys {
-            let english = dbflux_i18n::t!(key, locale = "en");
-            assert!(
-                !english.is_empty() && !english.ends_with(key),
-                "en misses {key}"
-            );
-
-            // A key missing from a catalog falls back to English, so a
-            // translated catalog must give a different text.
-            for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-                let text = dbflux_i18n::t!(key, locale = locale);
-                assert_ne!(text, english, "{locale} misses {key}");
-            }
-        }
-
-        for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-            for key in [
-                "components.column_projection.trigger",
-                "components.column_projection.selected_count",
-            ] {
-                let text = dbflux_i18n::t!(key, locale = locale);
-                assert!(
-                    text.contains("%{selected}") && text.contains("%{total}"),
-                    "{locale} {key} names both counts: {text}"
-                );
-            }
-        }
-    }
 }

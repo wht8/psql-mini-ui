@@ -22,20 +22,14 @@ log = "0.4"
 sha2 = { workspace = true }
 uuid = { workspace = true }
 
-[target.'cfg(not(windows))'.dependencies]
+# Windows-only fork: libssh2 uses its WinCNG backend (no OpenSSL, no Perl at
+# build time). `.cargo/config.toml` defines LIBSSH2_ECDSA_WINCNG so ECDSA keys
+# and ecdh-sha2-nistp* key exchange are available; ed25519 keys are not
+# supported by WinCNG.
 ssh2 = "0.9"
-
-# libssh2's WinCNG backend offers only legacy Diffie-Hellman KEX methods,
-# which current OpenSSH servers reject. The OpenSSL backend provides the
-# Curve25519/ECDH methods needed for a modern SSH handshake.
-[target.'cfg(windows)'.dependencies]
-ssh2 = { version = "0.9", features = ["openssl-on-win32", "vendored-openssl"] }
 
 [dev-dependencies]
 tempfile = "3"
-
-[features]
-vendored-openssl = ["ssh2/vendored-openssl"]
 
 [lints]
 workspace = true

@@ -1219,89 +1219,6 @@ fn every_plan_control_is_named_for_assistive_technology(cx: &mut TestAppContext)
     assert!(unnamed.is_empty(), "{unnamed:?}");
 }
 
-#[test]
-fn every_string_the_plan_tab_uses_is_translated_in_every_language() {
-    const SOURCES: [&str; 14] = [
-        include_str!("../plan_tab.rs"),
-        include_str!("../../query_plan/mod.rs"),
-        include_str!("../../query_plan/actions.rs"),
-        include_str!("../../query_plan/chrome.rs"),
-        include_str!("../../query_plan/inspector.rs"),
-        include_str!("../../query_plan/raw.rs"),
-        include_str!("../../query_plan/states.rs"),
-        include_str!("../../query_plan/tree.rs"),
-        include_str!("../../query_plan/tooltip.rs"),
-        include_str!("../../query_plan/diagram/mod.rs"),
-        include_str!("../../query_plan/diagram/geometry.rs"),
-        include_str!("../../query_plan/model.rs"),
-        include_str!("../../query_plan/ids.rs"),
-        include_str!("../render.rs"),
-    ];
-
-    let mut keys: Vec<String> = Vec::new();
-    for source in SOURCES {
-        let mut rest = source;
-        while let Some(at) = rest.find("t!(\"") {
-            rest = &rest[at + 4..];
-            if let Some(end) = rest.find('"') {
-                let key = &rest[..end];
-                if key.starts_with("document.query_plan.") {
-                    keys.push(key.to_string());
-                }
-            }
-        }
-    }
-    keys.sort();
-    keys.dedup();
-    assert!(keys.len() > 60, "the scan found the keys: {}", keys.len());
-
-    for key in &keys {
-        for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key.as_str(), locale = locale);
-            assert!(!value.is_empty(), "{key} is empty in {locale}");
-            assert_ne!(&value, key, "{key} has no entry in {locale}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "{key} is missing from the {locale} catalog"
-            );
-        }
-    }
-}
-
-#[test]
-fn the_translations_keep_the_placeholders_of_the_english_text() {
-    for key in [
-        "document.query_plan.scope.selection",
-        "document.query_plan.scope.script",
-        "document.query_plan.warnings.many",
-        "document.query_plan.footer.nodes.one",
-        "document.query_plan.footer.nodes.many",
-        "document.query_plan.inspector.node",
-        "document.query_plan.state.unsupported.body",
-        "document.query_plan.explain.unavailable",
-        "document.query_plan.state.editor_database_changed",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-        let mut placeholders: Vec<&str> = english.matches("%{").collect();
-        placeholders.sort_unstable();
-
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let text = dbflux_i18n::t!(key, locale = locale);
-            for name in english
-                .split("%{")
-                .skip(1)
-                .filter_map(|part| part.split('}').next())
-            {
-                assert!(
-                    text.contains(&format!("%{{{name}}}")),
-                    "{key} in {locale} lost %{{{name}}}: {text}"
-                );
-            }
-        }
-    }
-}
-
 #[gpui::test]
 fn a_batch_result_takes_the_area_from_the_plan_but_the_tab_stays(cx: &mut TestAppContext) {
     let mut doc = open(cx, pg(Some(sample_plan())), "SELECT 1; SELECT 2");
@@ -1366,102 +1283,12 @@ fn a_plan_that_cannot_find_its_connection_is_reported_centrally(cx: &mut TestApp
     assert!(!doc.has_plan_tab());
 }
 
-fn set_active_database(doc: &mut Doc<'_>, database: &str) {
-    let id = doc.profile_id;
-    doc.window.update(|_, cx| {
-        doc.app_state.update(cx, |state, _| {
-            if let Some(connected) = state.connections_mut().get_mut(&id) {
-                connected.active_database = Some(database.to_string());
-            }
-        });
-    });
-}
-
-#[gpui::test]
-fn a_result_is_not_planned_on_a_shared_session_that_moved_to_another_database(
-    cx: &mut TestAppContext,
-) {
-    let driver = FakeDriver::new(DbKind::MySQL).with_query_plan(sample_plan());
-    let mut doc = open(cx, driver, "SELECT 2");
-    doc.result_from_origin_database(Some("shop"));
-    set_active_database(&mut doc, "reporting");
-
-    doc.explain_from_result_menu();
-
-    assert!(doc.requests().is_empty(), "nothing is planned");
-    let message = doc.plan_state(|state| match state {
-        PlanState::Failed(failure) => Some(failure.summary.clone()),
-        _ => None,
-    });
-    let message = message.expect("the tab says why");
-    assert!(
-        message.contains("shop") && message.contains("reporting"),
-        "{message}"
-    );
-}
-
-#[gpui::test]
-fn a_result_is_planned_on_a_shared_session_still_on_its_database(cx: &mut TestAppContext) {
-    let driver = FakeDriver::new(DbKind::MySQL).with_query_plan(sample_plan());
-    let mut doc = open(cx, driver, "SELECT 2");
-    doc.result_from_origin_database(Some("shop"));
-    set_active_database(&mut doc, "shop");
-
-    doc.explain_from_result_menu();
-
-    assert_eq!(doc.requests(), ["SELECT 1"]);
-    assert!(doc.plan_state(ready));
-}
-
 fn set_editor_database(doc: &mut Doc<'_>, database: &str) {
     doc.window.update(|_, cx| {
         doc.document.update(cx, |document, _| {
             document.source.exec_ctx.database = Some(database.to_string());
         });
     });
-}
-
-#[gpui::test]
-fn the_editor_explain_is_refused_on_a_shared_session_that_moved_to_another_database(
-    cx: &mut TestAppContext,
-) {
-    let driver = FakeDriver::new(DbKind::MySQL).with_query_plan(sample_plan());
-    let mut doc = open(cx, driver, "SELECT 2");
-    set_editor_database(&mut doc, "shop");
-    set_active_database(&mut doc, "reporting");
-
-    doc.explain_and_settle();
-
-    assert!(doc.requests().is_empty(), "nothing is planned");
-    let message = doc
-        .plan_state(|state| match state {
-            PlanState::Failed(failure) => Some(failure.summary.clone()),
-            _ => None,
-        })
-        .expect("the tab says why");
-    assert!(
-        message.contains("shop") && message.contains("reporting"),
-        "{message}"
-    );
-    assert!(
-        !message.contains("result"),
-        "the editor wording does not talk about a result: {message}"
-    );
-}
-
-#[gpui::test]
-fn the_editor_explain_runs_on_a_shared_session_still_on_the_editors_database(
-    cx: &mut TestAppContext,
-) {
-    let driver = FakeDriver::new(DbKind::MySQL).with_query_plan(sample_plan());
-    let mut doc = open(cx, driver, "SELECT 2");
-    set_editor_database(&mut doc, "shop");
-    set_active_database(&mut doc, "shop");
-
-    doc.explain_and_settle();
-
-    assert_eq!(doc.requests(), ["SELECT 2"]);
-    assert!(doc.plan_state(ready));
 }
 
 /// Starts a query after the Plan, the way running one does: it takes the

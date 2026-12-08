@@ -203,29 +203,4 @@ impl Render for ModalDeleteConnection {
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn delete_connection_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.delete_connection.title",
-            "modals.delete_connection.warning",
-            "modals.delete_connection.documents_closed",
-            "modals.delete_connection.cancel",
-            "modals.delete_connection.confirm",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn delete_connection_confirm_diverges_between_locales() {
-        let en = dbflux_i18n::t!("modals.delete_connection.confirm", locale = "en");
-        let es = dbflux_i18n::t!("modals.delete_connection.confirm", locale = "es");
-        assert_ne!(en, es);
-    }
-}
+mod tests {}

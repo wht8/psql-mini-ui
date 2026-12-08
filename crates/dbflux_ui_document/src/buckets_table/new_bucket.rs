@@ -108,13 +108,7 @@ impl BucketsTableDocument {
             return;
         }
 
-        let region = self
-            .app_state
-            .read(cx)
-            .connections()
-            .get(&self.profile_id)
-            .and_then(|connected| connected.profile.config.region().map(str::to_string))
-            .unwrap_or_default();
+        let region = String::new();
 
         let name_input = cx.new(|cx| InputState::new(window, cx).placeholder("my-bucket-name"));
         let region_input = cx.new(|cx| {

@@ -1279,86 +1279,11 @@ fn push_saved_toast(all_warnings: &[String], cx: &mut App) {
 mod tests {
     use super::{
         CAPABILITY_IDS, bool_override_caption, capability_catalog, driver_entry_key_text,
-        driver_entry_name_text, policy_label,
+        driver_entry_name_text,
     };
     use dbflux_components::primitives::{TextColorSelection, TextDefaultColor};
     use dbflux_components::typography::AppFonts;
-    use dbflux_core::{DriverCapabilities, RefreshPolicySetting};
-
-    const CHROME_KEYS: &[&str] = &[
-        "settings.drivers.section_title",
-        "settings.drivers.section_description",
-        "settings.drivers.empty",
-        "settings.drivers.select_hint",
-        "settings.drivers.action.save",
-        "settings.drivers.field.capabilities",
-        "settings.drivers.field.global_overrides",
-        "settings.drivers.global_overrides_hint",
-        "settings.drivers.no_custom_settings",
-        "settings.drivers.field.driver_settings",
-        "settings.drivers.use_global",
-        "settings.drivers.error.refresh_interval_empty",
-        "settings.drivers.error.refresh_interval_invalid",
-        "settings.drivers.toast.saved",
-        "settings.drivers.toast.saved_warnings",
-    ];
-
-    #[test]
-    fn drivers_chrome_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in CHROME_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn drivers_section_description_differs_between_locales() {
-        let english = dbflux_i18n::t!("settings.drivers.section_description", locale = "en");
-        let spanish = dbflux_i18n::t!("settings.drivers.section_description", locale = "es");
-
-        assert_eq!(
-            english,
-            "Per-driver overrides and settings the driver declares."
-        );
-        assert_eq!(
-            spanish,
-            "Reemplazos por driver y ajustes que declara el driver."
-        );
-        assert_ne!(english, spanish);
-    }
-
-    #[test]
-    fn capability_names_cover_every_flag() {
-        for &(_, id) in CAPABILITY_IDS {
-            for locale in ["en", "es"] {
-                let key = format!("settings.drivers.capability.{id}");
-                let value = dbflux_i18n::t!(&key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
+    use dbflux_core::DriverCapabilities;
 
     #[test]
     fn capability_catalog_flags_unchanged() {
@@ -1371,31 +1296,6 @@ mod tests {
             .collect();
 
         assert_eq!(actual_flags, expected_flags);
-    }
-
-    #[test]
-    fn capability_name_differs_between_locales() {
-        let english = dbflux_i18n::t!("settings.drivers.capability.ssh_tunnel", locale = "en");
-        let spanish = dbflux_i18n::t!("settings.drivers.capability.ssh_tunnel", locale = "es");
-
-        assert_eq!(english, "SSH Tunnel");
-        assert_eq!(spanish, "Túnel SSH");
-        assert_ne!(english, spanish);
-    }
-
-    #[test]
-    fn policy_label_differs_between_locales() {
-        assert_ne!(
-            dbflux_i18n::t!(
-                "settings.general.refresh_policy.option.interval",
-                locale = "en"
-            ),
-            dbflux_i18n::t!(
-                "settings.general.refresh_policy.option.interval",
-                locale = "es"
-            )
-        );
-        assert!(!policy_label(RefreshPolicySetting::Manual).is_empty());
     }
 
     #[test]

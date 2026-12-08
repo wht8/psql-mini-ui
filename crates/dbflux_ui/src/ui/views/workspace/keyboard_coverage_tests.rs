@@ -212,14 +212,6 @@ const NOTIFICATIONS: SurfaceRegistry = SurfaceRegistry {
             "notifications-filter-*",
             KeyboardPath::Command(Command::NextPanelTab),
         ),
-        (
-            "notification-install-*",
-            KeyboardPath::Command(Command::InstallUpdate),
-        ),
-        (
-            "notification-later-*",
-            KeyboardPath::Command(Command::Delete),
-        ),
         ("notification-*", KeyboardPath::Command(Command::Execute)),
     ],
 };

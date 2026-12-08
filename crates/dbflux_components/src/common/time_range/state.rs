@@ -165,38 +165,4 @@ mod tests {
             Err(dbflux_i18n::t!("common.time_range.error.start_after_end"))
         );
     }
-
-    #[test]
-    fn time_range_error_keys_resolve_in_both_locales() {
-        let keys = [
-            "common.time_range.error.invalid_selection",
-            "common.time_range.error.ambiguous_local",
-            "common.time_range.error.invalid_start",
-            "common.time_range.error.invalid_end",
-            "common.time_range.error.start_after_end",
-            "common.time_range.error.no_date_range",
-            "common.time_range.error.incomplete_time_selection",
-            "common.time_range.preset.custom",
-            "common.time_range.picker.date_range_placeholder",
-            "common.time_range.picker.from",
-            "common.time_range.picker.to",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(
-                    !value.is_empty() && value != key && value != format!("{locale}.{key}"),
-                    "{locale} missing for {key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn time_range_start_after_end_diverges_between_locales() {
-        let en = dbflux_i18n::t!("common.time_range.error.start_after_end", locale = "en");
-        let es = dbflux_i18n::t!("common.time_range.error.start_after_end", locale = "es");
-        assert_ne!(en, es);
-    }
 }

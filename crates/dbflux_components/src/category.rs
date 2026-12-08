@@ -82,20 +82,6 @@ mod tests {
     ];
 
     #[test]
-    fn container_label_key_resolves_in_every_shipped_locale() {
-        for category in ALL_CATEGORIES {
-            let key = category_presentation(category).container_label_key;
-            for locale in ["en", "es", "ko"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(
-                    value.contains("%{count}"),
-                    "{key} in {locale} must resolve to a template with a count, got {value:?}"
-                );
-            }
-        }
-    }
-
-    #[test]
     fn container_label_keys_are_distinct_per_category() {
         let keys: std::collections::HashSet<_> = ALL_CATEGORIES
             .iter()

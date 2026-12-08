@@ -455,29 +455,6 @@ mod tests {
         assert!(TunnelAuthRequest::validate_passphrase(" ").is_ok());
     }
 
-    #[test]
-    fn tunnel_auth_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.tunnel_auth.title",
-            "modals.tunnel_auth.tunnel_label",
-            "modals.tunnel_auth.show_passphrase",
-            "modals.tunnel_auth.hide_passphrase",
-            "modals.tunnel_auth.placeholder",
-            "modals.tunnel_auth.incorrect",
-            "modals.tunnel_auth.empty_error",
-            "modals.tunnel_auth.remember",
-            "modals.tunnel_auth.cancel",
-            "modals.tunnel_auth.connect",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
     fn password_request() -> ConnectionPasswordRequest {
         ConnectionPasswordRequest {
             profile_id: Uuid::nil(),
@@ -521,32 +498,6 @@ mod tests {
             dbflux_i18n::t!("modals.connection_password.placeholder")
         );
         assert_eq!(token.input_label(), "API token");
-    }
-
-    #[test]
-    fn connection_password_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.connection_password.title",
-            "modals.connection_password.connection_label",
-            "modals.connection_password.placeholder",
-            "modals.connection_password.show_password",
-            "modals.connection_password.hide_password",
-            "modals.connection_password.remember",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn tunnel_auth_connect_diverges_between_locales() {
-        let en = dbflux_i18n::t!("modals.tunnel_auth.connect", locale = "en");
-        let es = dbflux_i18n::t!("modals.tunnel_auth.connect", locale = "es");
-        assert_ne!(en, es);
     }
 
     #[test]

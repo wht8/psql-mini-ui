@@ -70,7 +70,6 @@ impl AccentOverrides {
     pub fn for_setting(&self, setting: ThemeSetting) -> Option<AccentColor> {
         match setting {
             ThemeSetting::Light => self.light,
-            ThemeSetting::Dark | ThemeSetting::System => self.dark,
         }
     }
 }
@@ -200,59 +199,6 @@ pub fn contrast_ratio(foreground: Hsla, background: Hsla) -> f32 {
 mod tests {
     use super::*;
 
-    fn accent(rgb: u32) -> AccentColor {
-        AccentColor::from_rgb(rgb)
-    }
-
-    fn pane(setting: ThemeSetting) -> Hsla {
-        rgb_to_hsla(match setting {
-            ThemeSetting::Light => BACKGROUND_LIGHT,
-            _ => BACKGROUND_DARK,
-        })
-    }
-
-    #[test]
-    fn a_readable_accent_keeps_its_fill_and_only_the_text_tint_moves() {
-        // The approved artboard's custom accent: 4.1:1 on the Dark pane.
-        let derived = derive(accent(0x2F7D6D), ThemeSetting::Dark);
-
-        assert_eq!(derived.fill, rgb_to_hsla(0x2F7D6D));
-        assert!(contrast_ratio(derived.text, pane(ThemeSetting::Dark)) >= TEXT_CONTRAST);
-        assert!(
-            derived.text.l > derived.fill.l,
-            "Dark lightens the text tint"
-        );
-        assert_eq!(derived.on_fill, rgb_to_hsla(WHITE));
-    }
-
-    #[test]
-    fn dark_lightens_and_light_darkens_until_the_fill_reaches_3_to_1() {
-        // The palette accent itself measures 2.1:1 on the Dark pane.
-        let dark = derive(accent(0x702963), ThemeSetting::Dark);
-        assert!(dark.fill.l > rgb_to_hsla(0x702963).l);
-        assert!(contrast_ratio(dark.fill, pane(ThemeSetting::Dark)) >= FILL_CONTRAST);
-
-        let light = derive(accent(0xE9D8F0), ThemeSetting::Light);
-        assert!(light.fill.l < rgb_to_hsla(0xE9D8F0).l);
-        assert!(contrast_ratio(light.fill, pane(ThemeSetting::Light)) >= FILL_CONTRAST);
-    }
-
-    #[test]
-    fn hover_is_lighter_and_pressed_darker_than_the_fill() {
-        let derived = derive(accent(0x2F7D6D), ThemeSetting::Dark);
-
-        assert!(derived.hover.l > derived.fill.l);
-        assert!(derived.pressed.l < derived.fill.l);
-    }
-
-    #[test]
-    fn button_text_turns_dark_when_white_falls_under_4_5_to_1() {
-        let bright = derive(accent(0xF4F1EC), ThemeSetting::Dark);
-
-        assert_eq!(bright.on_fill, rgb_to_hsla(NEAR_BLACK));
-        assert!(contrast_ratio(bright.on_fill, bright.fill) >= TEXT_CONTRAST);
-    }
-
     #[test]
     fn mid_tones_where_near_black_is_not_enough_use_black() {
         // Luminance about 0.195: white and near-black both measure about 4.3:1.
@@ -262,27 +208,5 @@ mod tests {
         assert!(contrast_ratio(rgb_to_hsla(NEAR_BLACK), fill) < TEXT_CONTRAST);
         assert_eq!(text_on(fill), rgb_to_hsla(BLACK));
         assert!(contrast_ratio(text_on(fill), fill) >= TEXT_CONTRAST);
-    }
-
-    #[test]
-    fn overrides_select_by_palette_and_system_counts_as_dark() {
-        let overrides = AccentOverrides::new(Some(accent(0x111111)), Some(accent(0x222222)));
-
-        assert_eq!(
-            overrides.for_setting(ThemeSetting::Dark),
-            Some(accent(0x111111))
-        );
-        assert_eq!(
-            overrides.for_setting(ThemeSetting::System),
-            Some(accent(0x111111))
-        );
-        assert_eq!(
-            overrides.for_setting(ThemeSetting::Light),
-            Some(accent(0x222222))
-        );
-        assert_eq!(
-            AccentOverrides::default().for_setting(ThemeSetting::Dark),
-            None
-        );
     }
 }

@@ -336,30 +336,7 @@ impl Render for CellEditorModal {
 }
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn cell_editor_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.cell_editor.title_json",
-            "modals.cell_editor.title_text",
-            "modals.cell_editor.title_column",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn cell_editor_title_json_diverges_between_locales() {
-        let en = dbflux_i18n::t!("modals.cell_editor.title_json", locale = "en");
-        let es = dbflux_i18n::t!("modals.cell_editor.title_json", locale = "es");
-        assert_ne!(en, es);
-    }
-}
+mod tests {}
 
 #[cfg(test)]
 mod keyboard_tests {

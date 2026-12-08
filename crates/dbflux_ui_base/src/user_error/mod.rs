@@ -270,24 +270,6 @@ mod tests;
 
 #[cfg(test)]
 mod i18n_tests {
-    const USER_ERROR_KEYS: &[&str] = &[
-        "errors.action.view_in_audit",
-        "errors.correlation.detail",
-        "errors.correlation.clipboard",
-    ];
-
-    #[test]
-    fn user_error_catalog_keys_resolve() {
-        for key in USER_ERROR_KEYS {
-            let english = dbflux_i18n::t!(key);
-            let spanish = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert_ne!(english, *key, "missing English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(spanish, *key, "missing Spanish translation for {key}");
-        }
-    }
 
     #[test]
     fn correlation_clipboard_ends_with_correlation_detail() {

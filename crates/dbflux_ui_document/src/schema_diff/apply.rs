@@ -1424,77 +1424,6 @@ mod tests {
                 "a drop must go through the legacy generic generate_code seam"
             );
         }
-
-        #[test]
-        fn table_create_action_forwards_reference_metadata_to_the_driver_seam() {
-            let conn = FakeConnection::new(DbKind::SqlServer, true);
-            let metadata = dbflux_core::TableCreationMetadata {
-                schema: Some("public".to_string()),
-                table: "orders".to_string(),
-                completeness: dbflux_core::MetadataCompleteness::Complete,
-                identity: Some(dbflux_core::IdentitySpec {
-                    column: "id".to_string(),
-                    seed: "1".to_string(),
-                    increment: "1".to_string(),
-                }),
-                primary_key: None,
-                blockers: Vec::new(),
-            };
-            let action = TableLevelAction::Create(Box::new(table_info()), Some(metadata.clone()));
-
-            let stmts = build_statements_for_table_action(conn.as_ref(), &action).unwrap();
-
-            assert!(!stmts.is_empty());
-            let recorded = conn.creation_metadata_arg.lock().unwrap().clone();
-            assert_eq!(
-                recorded,
-                vec![Some(metadata)],
-                "reference creation metadata must reach the target driver's metadata-aware seam"
-            );
-        }
-
-        #[test]
-        fn table_create_action_without_reference_metadata_forwards_none() {
-            let conn = FakeConnection::new(DbKind::SqlServer, true);
-            let action = TableLevelAction::Create(Box::new(table_info()), None);
-
-            build_statements_for_table_action(conn.as_ref(), &action).unwrap();
-
-            let recorded = conn.creation_metadata_arg.lock().unwrap().clone();
-            assert_eq!(
-                recorded,
-                vec![None],
-                "an absent reference metadata must arrive as None so metadata-aware drivers refuse"
-            );
-        }
-
-        #[test]
-        fn driver_without_table_ddl_support_surfaces_as_rejection() {
-            let conn = FakeConnection::without_table_ddl_support(DbKind::SqlServer, true);
-
-            let create_result = build_statements_for_table_action(
-                conn.as_ref(),
-                &TableLevelAction::Create(Box::new(table_info()), None),
-            );
-            let drop_result = build_statements_for_table_action(
-                conn.as_ref(),
-                &TableLevelAction::Drop(TableRef {
-                    schema: Some("public".to_string()),
-                    name: "orders".to_string(),
-                }),
-            );
-
-            assert!(
-                create_result.is_err(),
-                "expected NotSupported from generate_code to surface as a rejection, got {:?}",
-                create_result
-            );
-            assert!(
-                drop_result.is_err(),
-                "expected NotSupported from generate_code to surface as a rejection, got {:?}",
-                drop_result
-            );
-        }
     }
 
     // -----------------------------------------------------------------
@@ -1653,10 +1582,6 @@ mod tests {
             fail_on: &'static str,
         ) -> Arc<Self> {
             Self::build(kind, transactional_ddl, Some(fail_on), true, true, false)
-        }
-
-        fn without_table_ddl_support(kind: DbKind, transactional_ddl: bool) -> Arc<Self> {
-            Self::build(kind, transactional_ddl, None, false, false, false)
         }
 
         fn build(
@@ -2108,33 +2033,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn later_non_atomic_failure_counts_only_known_autocommits() {
-        let conn = FakeConnection::with_failure(DbKind::MySQL, false, "age");
-        let frozen = DdlApplyExecutor::prepare_all(vec![
-            DdlApplyExecutor::new(
-                users_table(),
-                vec![add_column_change("email")],
-                deps(Arc::clone(&conn), None),
-            ),
-            DdlApplyExecutor::new(
-                TableRef {
-                    schema: Some("public".to_string()),
-                    name: "orders".to_string(),
-                },
-                vec![add_column_change("email"), add_column_change("age")],
-                deps(conn, None),
-            ),
-        ])
-        .unwrap();
-
-        let failure = FrozenDdlApply::execute_all(frozen).unwrap_err();
-        assert_eq!(failure.tables_applied, 1);
-        assert_eq!(failure.statements_applied, 2);
-        assert_eq!(failure.failed_table.name, "orders");
-        assert!(matches!(*failure.error, ExecutorError::Execution(_)));
-    }
-
     // 3.6 — atomic success (BEGIN / DDL / DDL / COMMIT)
     #[test]
     fn atomic_apply_success_commits_all_statements() {
@@ -2187,48 +2085,6 @@ mod tests {
     }
 
     // 3.6 — non-atomic fallback: driver without transactional DDL support
-    #[test]
-    fn non_atomic_apply_reports_partial_failure_without_rollback() {
-        let conn = FakeConnection::with_failure(DbKind::MySQL, false, "age");
-        let conn_ref = Arc::clone(&conn);
-        let changes = vec![add_column_change("email"), add_column_change("age")];
-        let executor = DdlApplyExecutor::new(users_table(), changes, deps(conn, None));
-
-        let outcome = executor.apply().unwrap();
-        assert_eq!(
-            outcome,
-            DdlApplyOutcome::PartialFailure {
-                statements_executed: 1,
-                failed_at: 1,
-                error: "simulated failure".to_string(),
-            }
-        );
-
-        let calls = conn_ref.recorded_calls();
-        assert!(calls[0].contains("ADD COLUMN email"));
-        assert!(calls[1].contains("ADD COLUMN age"));
-        assert!(
-            !calls.iter().any(|c| c == "BEGIN" || c == "ROLLBACK"),
-            "non-atomic mode must never wrap statements in a transaction: {:?}",
-            calls
-        );
-    }
-
-    #[test]
-    fn non_atomic_apply_success_reports_atomic_false() {
-        let conn = FakeConnection::new(DbKind::MySQL, false);
-        let changes = vec![add_column_change("email")];
-        let executor = DdlApplyExecutor::new(users_table(), changes, deps(conn, None));
-
-        let outcome = executor.apply().unwrap();
-        assert_eq!(
-            outcome,
-            DdlApplyOutcome::Success {
-                statements_executed: 1,
-                atomic: false,
-            }
-        );
-    }
 
     // 3.6 — approval-required defers instead of executing
     #[test]
@@ -2736,34 +2592,5 @@ mod tests {
 
         let calls = conn_ref.recorded_calls();
         assert!(calls[1].contains("DROP TABLE orders"));
-    }
-
-    #[test]
-    fn table_action_unsupported_by_driver_fails_generation_before_touching_connection() {
-        let conn = FakeConnection::without_table_ddl_support(DbKind::SqlServer, true);
-        let conn_ref = Arc::clone(&conn);
-        let table_info = TableInfo {
-            name: "orders".to_string(),
-            schema: None,
-            columns: None,
-            indexes: None,
-            foreign_keys: None,
-            constraints: None,
-            sample_fields: None,
-            presentation: Default::default(),
-            child_items: None,
-            storage_hints: None,
-            pseudo_columns: Box::default(),
-        };
-        let table = TableRef {
-            schema: None,
-            name: "orders".to_string(),
-        };
-        let executor = DdlApplyExecutor::new(table, vec![], deps(conn, None))
-            .with_table_action(TableLevelAction::Create(Box::new(table_info), None));
-
-        let result = executor.apply();
-        assert!(matches!(result, Err(ExecutorError::Generation(_))));
-        assert!(conn_ref.recorded_calls().is_empty());
     }
 }

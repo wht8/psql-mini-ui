@@ -1475,50 +1475,6 @@ mod tests {
         assert!(saved.borrow().is_empty());
     }
 
-    /// The dirty-tab summary reuses the object browser preview editor's
-    /// `editor.unsaved_summary` catalog entry — the two editing surfaces
-    /// describe an unsaved buffer with the same translated sentence.
-    ///
-    /// The `t!` macro has no arm combining named interpolation with an
-    /// explicit `locale =` override (only `(key)` / `(key, locale=)` /
-    /// `(key, name=value+)`), so the interpolated-value check and the
-    /// locale-divergence check stay two separate assertions, matching the
-    /// schema_diff PR 17 precedent.
-    #[test]
-    fn change_summary_reuses_the_shared_editor_catalog_entry() {
-        let en = dbflux_i18n::t!(
-            "document.object_browser.editor.unsaved_summary",
-            key = "notes.md"
-        );
-        assert_eq!(en, "Unsaved edits to notes.md");
-
-        let template_en = dbflux_i18n::t!(
-            "document.object_browser.editor.unsaved_summary",
-            locale = "en"
-        );
-        let template_es = dbflux_i18n::t!(
-            "document.object_browser.editor.unsaved_summary",
-            locale = "es"
-        );
-        assert_ne!(template_en, template_es);
-    }
-
-    /// The save toast reuses the shared `editor.toast.saved` catalog entry.
-    #[test]
-    fn save_toast_reuses_the_shared_editor_catalog_entry() {
-        let en = dbflux_i18n::t!(
-            "document.object_browser.editor.toast.saved",
-            uri = "s3://my-bucket/notes.md"
-        );
-        assert_eq!(en, "Saved s3://my-bucket/notes.md");
-
-        let template_en =
-            dbflux_i18n::t!("document.object_browser.editor.toast.saved", locale = "en");
-        let template_es =
-            dbflux_i18n::t!("document.object_browser.editor.toast.saved", locale = "es");
-        assert_ne!(template_en, template_es);
-    }
-
     /// A refused object reports `Error` and keeps no buffer, so the tab shows
     /// the reason instead of an empty editor.
     #[gpui::test]

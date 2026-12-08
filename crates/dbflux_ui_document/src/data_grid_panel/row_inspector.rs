@@ -1838,57 +1838,6 @@ mod tests {
     }
 
     #[test]
-    fn row_inspector_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.data.row_inspector.action.copy",
-            "document.data.row_inspector.action.pin",
-            "document.data.row_inspector.action.unpin",
-            "document.data.row_inspector.action.close",
-            "document.data.row_inspector.action.edit",
-            "document.data.row_inspector.action.duplicate",
-            "document.data.row_inspector.action.delete",
-            "document.data.row_inspector.references.empty",
-            "document.data.row_inspector.references.loading",
-            "document.data.row_inspector.references.not_found",
-            "document.data.row_inspector.references.resolving",
-            "document.data.row_inspector.section.references",
-            "document.data.row_inspector.section.row",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn row_inspector_title_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.data.row_inspector.section.row", locale = "en");
-        let es = dbflux_i18n::t!("document.data.row_inspector.section.row", locale = "es");
-
-        assert_eq!(en, "ROW");
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn row_inspector_pin_labels_differ_between_locales() {
-        let en_pin = dbflux_i18n::t!("document.data.row_inspector.action.pin", locale = "en");
-        let es_pin = dbflux_i18n::t!("document.data.row_inspector.action.pin", locale = "es");
-
-        assert_eq!(en_pin, "Pin this row");
-        assert_ne!(en_pin, es_pin);
-    }
-
-    #[test]
     fn row_inspector_render_functions_hoist_translations_out_of_per_row_closures() {
         let source = include_str!("row_inspector.rs");
 

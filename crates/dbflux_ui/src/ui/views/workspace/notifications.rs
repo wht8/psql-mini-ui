@@ -3,13 +3,12 @@
 //!
 //! The model lives in `dbflux_ui_base::notifications` on the app state; this
 //! module feeds it the live sources (pending MCP approvals, the available
-//! update, finished tasks) and turns its snapshot into the popover.
+//! finished tasks) and turns its snapshot into the popover.
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use super::*;
-use dbflux_app::updates::{CheckedAgo, InstallSource};
 use dbflux_components::composites::{
     BellUrgency, NotificationBell, NotificationFilterChip, NotificationGroupSection,
     NotificationIconTone, NotificationPopover, NotificationRow,
@@ -19,9 +18,9 @@ use dbflux_components::primitives::BadgeTone;
 use dbflux_components::tokens::{NotificationMetrics, ShellMetrics};
 use dbflux_core::chrono::{DateTime, Utc};
 use dbflux_ui_base::notifications::{
-    ErrorNotification, LiveApproval, LiveUpdate, NotificationEntry, NotificationFilter,
-    NotificationGroup, NotificationKey, NotificationSnapshot, NotificationSources,
-    NotificationUrgency, TaskNotification,
+    ErrorNotification, LiveApproval, NotificationEntry, NotificationFilter, NotificationGroup,
+    NotificationKey, NotificationSnapshot, NotificationSources, NotificationUrgency,
+    TaskNotification,
 };
 
 /// Paint priority of the toast stack among the workspace's deferred layers.
@@ -105,13 +104,18 @@ fn bell_urgency(urgency: NotificationUrgency) -> BellUrgency {
     }
 }
 
-/// "12 min ago", in the wording of the update check's status line.
+/// "12 min ago".
 fn ago_label(at: DateTime<Utc>, now: DateTime<Utc>) -> String {
-    match CheckedAgo::between(at, now) {
-        CheckedAgo::JustNow => dbflux_i18n::t!("updates.ago.just_now"),
-        CheckedAgo::Minutes(count) => dbflux_i18n::t!("updates.ago.minutes", count = count),
-        CheckedAgo::Hours(count) => dbflux_i18n::t!("updates.ago.hours", count = count),
-        CheckedAgo::Days(count) => dbflux_i18n::t!("updates.ago.days", count = count),
+    let elapsed = now.signed_duration_since(at);
+
+    if elapsed.num_minutes() < 1 {
+        dbflux_i18n::t!("updates.ago.just_now")
+    } else if elapsed.num_hours() < 1 {
+        dbflux_i18n::t!("updates.ago.minutes", count = elapsed.num_minutes())
+    } else if elapsed.num_days() < 1 {
+        dbflux_i18n::t!("updates.ago.hours", count = elapsed.num_hours())
+    } else {
+        dbflux_i18n::t!("updates.ago.days", count = elapsed.num_days())
     }
 }
 
@@ -127,7 +131,6 @@ fn filter_label(filter: NotificationFilter) -> String {
         NotificationFilter::All => dbflux_i18n::t!("notifications.filter.all"),
         NotificationFilter::Approvals => dbflux_i18n::t!("notifications.filter.approvals"),
         NotificationFilter::Errors => dbflux_i18n::t!("notifications.filter.errors"),
-        NotificationFilter::Updates => dbflux_i18n::t!("notifications.filter.updates"),
     }
 }
 
@@ -249,13 +252,7 @@ impl Workspace {
             })
             .collect();
 
-        let state = self.app_state.read(cx);
-        let update = state.visible_update().map(|update| LiveUpdate {
-            label: update.label.clone(),
-            checked_at: state.update_check().checked_at.unwrap_or_else(Utc::now),
-        });
-
-        NotificationSources { approvals, update }
+        NotificationSources { approvals }
     }
 
     fn notifications_snapshot(&self, cx: &App) -> NotificationSnapshot {
@@ -337,7 +334,6 @@ impl Workspace {
             NotificationKey::Error(correlation_id) => {
                 self.view_error_in_audit(*correlation_id, window, cx)
             }
-            NotificationKey::Update(_) => self.open_update_notes(window, cx),
             NotificationKey::Task(_) => {
                 self.close_notifications(window, cx);
                 self.set_focus(FocusTarget::BackgroundTasks, window, cx);
@@ -382,40 +378,6 @@ impl Workspace {
         });
     }
 
-    fn open_update_notes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let notes_url = self
-            .app_state
-            .read(cx)
-            .visible_update()
-            .map(|update| update.notes_url.clone());
-
-        self.close_notifications(window, cx);
-
-        if let Some(url) = notes_url {
-            cx.open_url(&url);
-        }
-    }
-
-    fn install_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let download_url = self
-            .app_state
-            .read(cx)
-            .visible_update()
-            .map(|update| update.download_url.clone());
-
-        self.close_notifications(window, cx);
-
-        if let Some(url) = download_url {
-            cx.open_url(&url);
-        }
-    }
-
-    fn update_notification_later(&mut self, key: NotificationKey, cx: &mut Context<Self>) {
-        self.app_state
-            .update(cx, |state, _| state.notifications.dismiss(key));
-        cx.notify();
-    }
-
     fn mark_all_notifications_read(&mut self, cx: &mut Context<Self>) {
         let sources = self.notification_sources(cx);
         self.app_state
@@ -431,7 +393,7 @@ impl Workspace {
     }
 
     /// Whether the row of `key` can be drawn: its approval is still pending,
-    /// its error or task is still recorded, its update is still offered.
+    /// its error or task is still recorded.
     fn notification_row_available(
         &self,
         key: &NotificationKey,
@@ -445,7 +407,6 @@ impl Workspace {
             NotificationKey::Error(correlation_id) => {
                 state.notifications.error(*correlation_id).is_some()
             }
-            NotificationKey::Update(_) => state.visible_update().is_some(),
             NotificationKey::Task(task_id) => state.notifications.task(*task_id).is_some(),
         }
     }
@@ -538,32 +499,12 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Removes a notification, as "Later" does for the update: an error or a
-    /// task leaves the list, an approval or the update is hidden for the
-    /// session.
+    /// Removes a notification: an error or a task leaves the list, an
+    /// approval is hidden for the session.
     fn dismiss_notification(&mut self, key: NotificationKey, cx: &mut Context<Self>) {
         self.app_state
             .update(cx, |state, _| state.notifications.dismiss(key));
         cx.notify();
-    }
-
-    /// Installs the update the popover lists, like its Install button; only
-    /// builds installed from the direct download offer that button.
-    fn install_listed_update(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let is_direct =
-            dbflux_app::updates::install_source::current_install_source() == InstallSource::Direct;
-        let key = self
-            .visible_notification_keys(cx)
-            .into_iter()
-            .find(|key| matches!(key, NotificationKey::Update(_)));
-
-        let Some(key) = key.filter(|_| is_direct) else {
-            return false;
-        };
-
-        self.install_update(window, cx);
-        self.mark_notification_read(key, cx);
-        true
     }
 
     /// Answers the commands of the notifications center: while the popover
@@ -585,7 +526,7 @@ impl Workspace {
                 self.clear_read_notifications(cx);
                 return Some(true);
             }
-            Command::MarkNotificationRead | Command::InstallUpdate if !self.notifications.open => {
+            Command::MarkNotificationRead if !self.notifications.open => {
                 return Some(false);
             }
             _ => {}
@@ -641,7 +582,6 @@ impl Workspace {
                 }
                 None => false,
             },
-            Command::InstallUpdate => self.install_listed_update(window, cx),
             Command::Cancel | Command::ToggleNotifications => {
                 self.close_notifications(window, cx);
                 true
@@ -832,7 +772,6 @@ impl Workspace {
                     .clone();
                 Self::error_row(&error, &key, now, cx)
             }
-            NotificationKey::Update(_) => self.update_row(&key, now, cx)?,
             NotificationKey::Task(task_id) => {
                 let task = self
                     .app_state
@@ -931,88 +870,6 @@ impl Workspace {
                 cx.stop_propagation();
                 this.open_notification(audit_key.clone(), window, cx);
             })),
-        )
-    }
-
-    fn update_row(
-        &self,
-        key: &NotificationKey,
-        now: DateTime<Utc>,
-        cx: &mut Context<Self>,
-    ) -> Option<NotificationRow> {
-        let state = self.app_state.read(cx);
-        let update = state.visible_update()?.clone();
-        let checked_at = state.update_check().checked_at;
-
-        let channel =
-            dbflux_ui_base::updates::channel_label(dbflux_core::ReleaseChannel::current());
-        let current = dbflux_ui_base::updates::running_version_label();
-        let meta = match checked_at {
-            Some(checked_at) => dbflux_i18n::t!(
-                "notifications.update.meta",
-                channel = channel,
-                current = current,
-                ago = ago_label(checked_at, now)
-            ),
-            None => dbflux_i18n::t!(
-                "notifications.update.meta_unchecked",
-                channel = channel,
-                current = current
-            ),
-        };
-
-        let is_direct =
-            dbflux_app::updates::install_source::current_install_source() == InstallSource::Direct;
-
-        let mut row = NotificationRow::new(
-            row_id(key),
-            AppIcon::Download,
-            NotificationIconTone::Success,
-            dbflux_i18n::t!("updates.toast.title", version = update.label),
-        )
-        .meta(meta);
-
-        if is_direct {
-            let install_key = key.clone();
-            row = row.action(
-                Button::new(
-                    action_id("install", key),
-                    dbflux_i18n::t!("notifications.update.install"),
-                )
-                .primary()
-                .icon(AppIcon::Download)
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    cx.stop_propagation();
-                    this.install_update(window, cx);
-                    this.mark_notification_read(install_key.clone(), cx);
-                })),
-            );
-        }
-
-        let notes_key = key.clone();
-        let later_key = key.clone();
-        Some(
-            row.action(
-                Button::new(
-                    action_id("whats-new", key),
-                    dbflux_i18n::t!("notifications.update.whats_new"),
-                )
-                .icon(AppIcon::History)
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    cx.stop_propagation();
-                    this.open_notification(notes_key.clone(), window, cx);
-                })),
-            )
-            .action(
-                Button::new(
-                    action_id("later", key),
-                    dbflux_i18n::t!("notifications.update.later"),
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.stop_propagation();
-                    this.update_notification_later(later_key.clone(), cx);
-                })),
-            ),
         )
     }
 
@@ -1829,42 +1686,6 @@ mod tests {
         assert_eq!(harness.urgency(), NotificationUrgency::None);
     }
 
-    #[gpui::test]
-    fn an_available_update_lives_in_the_bell_not_the_status_bar(cx: &mut TestAppContext) {
-        let mut harness = open_workspace(cx);
-        let app_state = harness.app_state.clone();
-
-        harness.window.update(|_, cx| {
-            app_state.update(cx, |state, cx| {
-                state.set_update_check(dbflux_app::updates::UpdateCheckState {
-                    outcome: Some(dbflux_app::updates::UpdateCheckOutcome::Available(
-                        dbflux_app::updates::AvailableUpdate {
-                            label: "99.0.0".to_string(),
-                            download_url: "https://example.com/download".to_string(),
-                            notes_url: "https://example.com/notes".to_string(),
-                        },
-                    )),
-                    checked_at: Some(dbflux_core::chrono::Utc::now()),
-                    in_progress: false,
-                });
-                cx.emit(dbflux_ui_base::AppStateChanged);
-            });
-        });
-        harness.window.run_until_parked();
-
-        assert_eq!(harness.urgency(), NotificationUrgency::Info);
-        assert!(harness.is_rendered("status-bar"));
-        assert!(harness.is_rendered("notifications-badge"));
-        assert!(!harness.is_rendered("status-bar-update-available"));
-
-        harness.click("notifications-bell");
-        assert!(harness.is_rendered("notification-row-update-99.0.0"));
-        harness.click("notification-later-update-99.0.0");
-
-        assert_eq!(harness.urgency(), NotificationUrgency::None);
-        assert!(!harness.is_rendered("notifications-badge"));
-    }
-
     #[test]
     fn bell_badge_follows_the_model_urgency() {
         assert_eq!(bell_urgency(NotificationUrgency::None), BellUrgency::None);
@@ -1880,46 +1701,5 @@ mod tests {
     fn first_line_skips_blank_lines() {
         assert_eq!(first_line("\n  No space left  \nmore"), "No space left");
         assert_eq!(first_line(""), "");
-    }
-
-    #[test]
-    fn notification_copy_resolves_in_every_locale() {
-        for key in [
-            "notifications.title",
-            "notifications.unread",
-            "notifications.mark_all_read",
-            "notifications.close",
-            "notifications.filter.all",
-            "notifications.filter.approvals",
-            "notifications.filter.errors",
-            "notifications.filter.updates",
-            "notifications.group.needs_you",
-            "notifications.group.updates",
-            "notifications.group.earlier",
-            "notifications.footer.hint",
-            "notifications.footer.clear_read",
-            "notifications.empty.title",
-            "notifications.empty.message",
-            "notifications.approval.meta",
-            "notifications.approval.review",
-            "notifications.update.meta",
-            "notifications.update.meta_unchecked",
-            "notifications.update.install",
-            "notifications.update.whats_new",
-            "notifications.update.later",
-            "notifications.task.finished",
-        ] {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty for {locale}");
-                assert_ne!(value, key, "{key} missing in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing in {locale}"
-                );
-            }
-        }
     }
 }

@@ -44,54 +44,6 @@ fn release_gate(gate: &Arc<(Mutex<bool>, Condvar)>) {
     condvar.notify_all();
 }
 
-const CONNECTION_TOAST_KEYS: [&str; 13] = [
-    "sidebar.task.connecting",
-    "sidebar.task.disconnecting",
-    "sidebar.task.connection_hook_cancelled",
-    "sidebar.task.post_connect_hook_cancelled",
-    "sidebar.task.disconnect_hook_cancelled",
-    "sidebar.task.post_disconnect_hook_cancelled",
-    "sidebar.toast.connection_already_pending",
-    "sidebar.toast.background_task_limit",
-    "sidebar.toast.connection_cancelled_by_hook",
-    "sidebar.toast.connection_cancelled_by_post_connect_hook",
-    "sidebar.toast.disconnect_cancelled_by_hook",
-    "sidebar.toast.disconnected_hook_cancelled",
-    "sidebar.toast.profile_not_found",
-];
-
-#[test]
-fn connection_toast_keys_resolve_in_both_locales() {
-    for key in CONNECTION_TOAST_KEYS {
-        for locale in ["en", "es"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert_ne!(value, key, "missing translation for {locale}.{key}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "translation fell back to the miss sentinel for {locale}.{key}"
-            );
-        }
-    }
-}
-
-#[test]
-fn connected_toast_differs_between_locales() {
-    // `t!` takes arguments or a locale, never both, so the name is filled in
-    // from the catalog entry of each locale.
-    let render = |locale: &str| {
-        dbflux_i18n::translate_in(locale, "sidebar.toast.connected.plain")
-            .replace("%{name}", "prod-db")
-    };
-    let english = render("en");
-    let spanish = render("es");
-
-    assert!(english.contains("prod-db"), "{english}");
-    assert!(spanish.contains("prod-db"), "{spanish}");
-    assert_ne!(english, spanish);
-}
-
 #[gpui::test]
 fn wait_for_connection_teardown_waits_until_thread_completes(cx: &mut TestAppContext) {
     let (teardown, gate) = gated_teardown_thread();

@@ -780,23 +780,4 @@ mod tests {
             Some("session:[ab]*".to_string())
         );
     }
-
-    #[test]
-    fn key_value_pagination_keys_resolve_in_both_locales() {
-        let keys = ["document.key_value.pagination.error.background_task_limit"];
-
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
 }

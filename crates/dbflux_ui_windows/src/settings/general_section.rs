@@ -3,12 +3,10 @@ use super::SettingsSectionId;
 use super::section_trait::SectionFocusEvent;
 use dbflux_components::controls::{Dropdown, DropdownItem, DropdownSelectionChanged};
 use dbflux_components::controls::{InputEvent, InputState};
-use dbflux_components::icons::AppIcon;
 use dbflux_components::primitives::SegmentedItem;
 use dbflux_components::typography::AppFonts;
 use dbflux_core::{
     AppStyle, GeneralSettings, RefreshPolicySetting, ScrollbarVisibility, StartupFocus,
-    ThemeSetting,
 };
 use dbflux_ui_base::{AppStateChanged, AppStateEntity};
 use gpui::prelude::*;
@@ -30,12 +28,9 @@ const TOAST_TIMEOUT_CHOICES: [u32; 4] = [4, 8, 15, 0];
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub(super) enum GeneralFormRow {
-    Theme,
-    AccentDark,
     AccentLight,
     Style,
     Scrollbars,
-    Language,
     UiFontFamily,
     UiFontSize,
     EditorFontFamily,
@@ -120,14 +115,12 @@ pub(super) struct GeneralSection {
     /// Nightly-only: whether this build is opted into the stable database.
     /// Backed by a pre-database marker file, applied on the next launch.
     pub(super) gen_share_stable_db: bool,
-    pub(super) dropdown_language: Entity<Dropdown>,
     pub(super) dropdown_refresh_policy: Entity<Dropdown>,
     pub(super) dropdown_vim_leader: Entity<Dropdown>,
     pub(super) dropdown_toast_timeout: Entity<Dropdown>,
     pub(super) select_ui_font_family: FontFamilySelect,
     pub(super) select_editor_font_family: FontFamilySelect,
     pub(super) select_grid_font_family: FontFamilySelect,
-    pub(super) input_accent_dark: Entity<InputState>,
     pub(super) input_accent_light: Entity<InputState>,
     pub(super) input_ui_font_size: Entity<InputState>,
     pub(super) input_editor_font_size: Entity<InputState>,
@@ -169,7 +162,6 @@ impl GeneralSection {
         cx: &mut Context<Self>,
     ) -> Self {
         let settings = app_state.read(cx).general_settings().clone();
-        let language_index = Self::language_index(&settings.language);
         let refresh_policy_index = Self::refresh_policy_index(settings.default_refresh_policy);
         let vim_leader_index = Self::vim_leader_index(&settings.vim_leader);
         let toast_timeout_index = Self::toast_timeout_index(settings.toast_auto_dismiss_secs);
@@ -181,13 +173,6 @@ impl GeneralSection {
         let object_preview_limit = settings.object_preview_size_limit_mib.to_string();
         let key_value_size_limit = settings.key_value_size_limit_mib.to_string();
 
-        let dropdown_language = cx.new(move |_cx| {
-            Dropdown::new("general-language")
-                .placeholder(dbflux_i18n::t!("settings.general.language.label"))
-                .items(Self::language_items())
-                .selected_index(Some(language_index))
-                .leading_icon(AppIcon::Globe)
-        });
         let dropdown_refresh_policy = cx.new(move |_cx| {
             Dropdown::new("general-refresh-policy")
                 .placeholder(dbflux_i18n::t!(
@@ -251,7 +236,6 @@ impl GeneralSection {
             cx,
         );
 
-        let input_accent_dark = Self::new_accent_input(settings.accent_dark, window, cx);
         let input_accent_light = Self::new_accent_input(settings.accent_light, window, cx);
 
         let mut font_subscriptions = Vec::new();
@@ -271,16 +255,16 @@ impl GeneralSection {
             ));
         }
 
-        for input in [&input_accent_dark, &input_accent_light] {
-            font_subscriptions.push(cx.subscribe(input, |_, _, event: &InputEvent, cx| {
+        font_subscriptions.push(cx.subscribe(
+            &input_accent_light,
+            |_, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     cx.notify();
                 }
-            }));
-        }
+            },
+        ));
 
         for input in [
-            &input_accent_dark,
             &input_accent_light,
             &input_ui_font_size,
             &input_editor_font_size,
@@ -327,14 +311,6 @@ impl GeneralSection {
                 .placeholder("10")
                 .default_value(key_value_size_limit.clone())
         });
-
-        let language_subscription = cx.subscribe(
-            &dropdown_language,
-            |this, _, event: &DropdownSelectionChanged, cx| {
-                this.gen_settings.language = Self::language_for_index(event.index).to_string();
-                cx.notify();
-            },
-        );
 
         let refresh_policy_subscription = cx.subscribe(
             &dropdown_refresh_policy,
@@ -456,14 +432,12 @@ impl GeneralSection {
             gen_form_cursor: 0,
             gen_editing_field: false,
             gen_share_stable_db: dbflux_storage::paths::nightly_shares_stable_db(),
-            dropdown_language,
             dropdown_refresh_policy,
             dropdown_vim_leader,
             dropdown_toast_timeout,
             select_ui_font_family,
             select_editor_font_family,
             select_grid_font_family,
-            input_accent_dark,
             input_accent_light,
             input_ui_font_size,
             input_editor_font_size,
@@ -484,7 +458,6 @@ impl GeneralSection {
             content_focused: false,
             switching_input: false,
             _subscriptions: vec![
-                language_subscription,
                 refresh_policy_subscription,
                 vim_leader_subscription,
                 toast_timeout_subscription,
@@ -682,27 +655,6 @@ impl GeneralSection {
         range.contains(&size).then_some(size)
     }
 
-    /// Theme segments, in index order (see [`Self::theme_index`]).
-    pub(super) fn theme_items() -> Vec<SegmentedItem> {
-        vec![
-            SegmentedItem::new(
-                "follow-system",
-                dbflux_i18n::t!("settings.general.theme.option.follow_system"),
-            )
-            .icon(AppIcon::Layers),
-            SegmentedItem::new(
-                "dark",
-                dbflux_i18n::t!("settings.general.theme.option.dark"),
-            )
-            .icon(AppIcon::Eye),
-            SegmentedItem::new(
-                "light",
-                dbflux_i18n::t!("settings.general.theme.option.light"),
-            )
-            .icon(AppIcon::Eye),
-        ]
-    }
-
     /// Density segments, in index order (see [`Self::style_index`]).
     pub(super) fn style_items() -> Vec<SegmentedItem> {
         vec![
@@ -745,31 +697,6 @@ impl GeneralSection {
                 dbflux_i18n::t!("settings.general.scrollbars.option.always")
             }
         }
-    }
-
-    fn language_items() -> Vec<DropdownItem> {
-        let system_language =
-            dbflux_i18n::resolve(None, dbflux_i18n::detect_system_locale().as_deref());
-
-        std::iter::once(DropdownItem::new(Self::system_language_label(
-            system_language,
-        )))
-        .chain(
-            dbflux_i18n::Language::available()
-                .iter()
-                .map(|language| DropdownItem::new(language.native_name())),
-        )
-        .collect()
-    }
-
-    /// The "follow the OS" entry, naming the language the OS locale resolves
-    /// to so the user sees what "System" currently means.
-    fn system_language_label(system_language: dbflux_i18n::Language) -> String {
-        format!(
-            "{} ({})",
-            dbflux_i18n::t!("settings.general.language.option.system"),
-            system_language.native_name()
-        )
     }
 
     /// Focus-on-launch segments, in index order (see
@@ -851,22 +778,6 @@ impl GeneralSection {
             .unwrap_or(GeneralSettings::DEFAULT_TOAST_AUTO_DISMISS_SECS)
     }
 
-    pub(super) fn theme_index(theme: ThemeSetting) -> usize {
-        match theme {
-            ThemeSetting::System => 0,
-            ThemeSetting::Dark => 1,
-            ThemeSetting::Light => 2,
-        }
-    }
-
-    pub(super) fn theme_for_index(index: usize) -> ThemeSetting {
-        match index {
-            0 => ThemeSetting::System,
-            2 => ThemeSetting::Light,
-            _ => ThemeSetting::Dark,
-        }
-    }
-
     pub(super) fn style_index(style: AppStyle) -> usize {
         match style {
             AppStyle::Default => 0,
@@ -895,30 +806,6 @@ impl GeneralSection {
             2 => ScrollbarVisibility::Always,
             _ => ScrollbarVisibility::WhileScrolling,
         }
-    }
-
-    fn language_index(persisted: &str) -> usize {
-        match dbflux_i18n::LanguagePreference::from_storage_str(persisted) {
-            dbflux_i18n::LanguagePreference::System => 0,
-            dbflux_i18n::LanguagePreference::Explicit(language) => {
-                dbflux_i18n::Language::available()
-                    .iter()
-                    .position(|available| *available == language)
-                    .map(|position| position + 1)
-                    .unwrap_or(0)
-            }
-        }
-    }
-
-    fn language_for_index(index: usize) -> &'static str {
-        let preference = match index
-            .checked_sub(1)
-            .and_then(|position| dbflux_i18n::Language::available().get(position).copied())
-        {
-            Some(language) => dbflux_i18n::LanguagePreference::Explicit(language),
-            None => dbflux_i18n::LanguagePreference::System,
-        };
-        preference.as_storage_str()
     }
 
     pub(super) fn startup_focus_index(focus: StartupFocus) -> usize {

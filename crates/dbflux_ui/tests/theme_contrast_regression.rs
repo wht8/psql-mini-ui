@@ -62,7 +62,7 @@ fn assert_readable_secondary_text(theme: &Theme, setting: ThemeSetting) {
 fn secondary_text_meets_aa_contrast_on_every_palette(cx: &mut TestAppContext) {
     cx.update(theme::init);
 
-    for setting in [ThemeSetting::Dark, ThemeSetting::Light] {
+    for setting in [ThemeSetting::Light] {
         cx.update(|cx| {
             theme::apply_theme(setting, AppStyle::Default, Option::<&mut Window>::None, cx)
         });

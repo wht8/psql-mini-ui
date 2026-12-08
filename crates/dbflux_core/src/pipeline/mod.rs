@@ -1076,38 +1076,4 @@ mod tests {
         assert_eq!(error.stage, "access");
         assert!(error.source.to_string().contains("access open failed"));
     }
-
-    #[tokio::test]
-    async fn pipeline_with_auth_and_no_value_refs_skips_credential_resolution() {
-        let profile =
-            ConnectionProfile::new("test-cloudwatch", DbConfig::default_cloudwatch_logs());
-        let auth_profile = test_auth_profile();
-        let (state_tx, _state_rx) = pipeline_state_channel();
-
-        let input = PipelineInput {
-            profile,
-            auth_provider: Some(Box::new(MockAuthProvider {
-                should_require_login: false,
-                login_delay_ms: 0,
-                resolve_should_fail: true,
-            })),
-            generated_password: None,
-            database_auth: None,
-            auth_profile: Some(auth_profile),
-            resolver: test_resolver(),
-            access_manager: Arc::new(MockAccessManager),
-            cancel: CancelToken::new(),
-        };
-
-        let output = run_pipeline(input, &state_tx)
-            .await
-            .expect("pipeline should succeed without credential resolution");
-
-        assert!(output.auth_session.is_some());
-        assert!(output.resolved_password.is_none());
-        assert!(matches!(
-            output.resolved_profile.config,
-            DbConfig::CloudWatchLogs { .. }
-        ));
-    }
 }

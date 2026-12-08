@@ -41,7 +41,6 @@ pub mod sso_wizard;
 pub mod toast;
 pub mod tree_writer;
 pub mod ui_automation;
-pub mod updates;
 pub mod user_error;
 pub mod window_state;
 pub mod write_turn;

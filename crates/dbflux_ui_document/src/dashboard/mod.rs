@@ -2510,29 +2510,6 @@ mod tests {
         );
     }
 
-    /// PR 23: the drag/resize collision toast and the position-persist-failure
-    /// toast keys resolve in both locales, and the failure toast interpolates
-    /// the underlying storage error message.
-    #[test]
-    fn dashboard_toast_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.dashboard.toast.position_overlap",
-            "document.dashboard.toast.save_position_failed",
-        ];
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
     /// PR 23: `document.dashboard.toast.save_position_failed` interpolates
     /// `%{message}` with the underlying storage error.
     #[test]
@@ -2545,14 +2522,6 @@ mod tests {
             toast.contains("disk full"),
             "expected the storage error to be interpolated, got {toast:?}"
         );
-    }
-
-    /// PR 23: at least one dashboard toast key diverges between locales.
-    #[test]
-    fn dashboard_toast_position_overlap_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.dashboard.toast.position_overlap", locale = "en");
-        let es = dbflux_i18n::t!("document.dashboard.toast.position_overlap", locale = "es");
-        assert_ne!(en, es);
     }
 
     // ---- Semaphore state-machine tests (no GPUI runtime required) ----

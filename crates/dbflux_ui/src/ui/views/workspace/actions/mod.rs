@@ -132,7 +132,6 @@ mod schema_diff;
 mod scripts;
 mod settings;
 mod spreadsheet;
-mod updates;
 
 impl Workspace {
     pub(super) fn handle_command(

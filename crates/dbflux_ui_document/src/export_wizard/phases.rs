@@ -151,58 +151,6 @@ mod tests {
         );
     }
 
-    /// Every `document.export_wizard.rail.*` key resolves to a non-empty,
-    /// non-fallback value in both locales — exhaustive over every
-    /// `ExportPhase` variant (no wildcard arm in `label()`).
-    #[test]
-    fn phase_labels_resolve_in_both_locales() {
-        for phase in RAIL_PHASES {
-            for locale in ["en", "es"] {
-                let key = match phase {
-                    ExportPhase::Tables => "document.export_wizard.rail.tables",
-                    ExportPhase::FormatOptions => "document.export_wizard.rail.format_options",
-                    ExportPhase::Confirm => "document.export_wizard.rail.confirm",
-                    ExportPhase::Run => "document.export_wizard.rail.run",
-                };
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    /// Every rail phase label diverges between locales.
-    #[test]
-    fn phase_labels_differ_between_locales() {
-        for phase in RAIL_PHASES {
-            let en = dbflux_i18n::t!(
-                match phase {
-                    ExportPhase::Tables => "document.export_wizard.rail.tables",
-                    ExportPhase::FormatOptions => "document.export_wizard.rail.format_options",
-                    ExportPhase::Confirm => "document.export_wizard.rail.confirm",
-                    ExportPhase::Run => "document.export_wizard.rail.run",
-                },
-                locale = "en"
-            );
-            let es = dbflux_i18n::t!(
-                match phase {
-                    ExportPhase::Tables => "document.export_wizard.rail.tables",
-                    ExportPhase::FormatOptions => "document.export_wizard.rail.format_options",
-                    ExportPhase::Confirm => "document.export_wizard.rail.confirm",
-                    ExportPhase::Run => "document.export_wizard.rail.run",
-                },
-                locale = "es"
-            );
-            assert_ne!(en, es, "{phase:?} rail label must differ between en and es");
-        }
-    }
-
     #[test]
     fn rail_entries_mark_passed_phases_completed_and_only_current_as_current() {
         let entries = rail_entries(ExportPhase::Confirm);

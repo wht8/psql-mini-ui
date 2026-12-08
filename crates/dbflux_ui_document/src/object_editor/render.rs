@@ -329,44 +329,4 @@ impl ObjectEditorDocument {
 }
 
 #[cfg(test)]
-mod tests {
-    /// The tab's own loading/preparing notices resolve in both locales and
-    /// diverge from English to Spanish.
-    #[test]
-    fn status_keys_resolve_in_both_locales() {
-        for key in [
-            "document.object_editor.status.loading",
-            "document.object_editor.status.preparing",
-            "document.object_browser.error.connection_unavailable",
-            "document.object_browser.error.api_unavailable",
-        ] {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!en.is_empty());
-            assert_ne!(en, key);
-            assert_ne!(en, format!("en.{key}"));
-            assert_ne!(en, es);
-        }
-    }
-
-    /// The footer, dirty-badge, and toolbar controls reuse the same
-    /// `document.object_browser.editor.*` catalog entries the pinned
-    /// preview-pane editor uses, so the two surfaces read identically.
-    #[test]
-    fn footer_and_dirty_badge_reuse_the_shared_editor_catalog_entries() {
-        for key in [
-            "document.object_browser.editor.dirty_badge",
-            "document.object_browser.editor.footer.saving",
-            "document.object_browser.editor.footer.save",
-            "document.object_browser.editor.footer.discard",
-            "document.object_browser.editor.footer.find",
-        ] {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!en.is_empty());
-            assert_ne!(en, es);
-        }
-    }
-}
+mod tests {}

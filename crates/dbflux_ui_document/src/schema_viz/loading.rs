@@ -134,7 +134,6 @@ impl SchemaVizDocument {
                                 bulk,
                                 complete: metadata_complete,
                             } = result;
-                            #[cfg(not(feature = "telemetry"))]
                             let _metadata_complete = metadata_complete;
                             let (focal_table, focal_schema) = match &doc.mode {
                                 SchemaVizMode::Focused { table, schema } => {
@@ -240,19 +239,6 @@ impl SchemaVizDocument {
                             doc.graph = Some(graph);
                             doc.layout = Some(layout);
                             doc.load_status = LoadStatus::Ready;
-                            #[cfg(feature = "telemetry")]
-                            if metadata_complete
-                                && !doc
-                                    .cancel_token
-                                    .as_ref()
-                                    .is_some_and(|token| token.is_cancelled())
-                                && let Some(ticket) = doc.usage_ticket.take()
-                                && let Err(error) = ticket.record(
-                                    dbflux_core::observability::usage::UsageFeature::SchemaInspect,
-                                )
-                            {
-                                log::warn!("Schema inspection usage recording failed: {error:?}");
-                            }
                             doc.table_cap_warning = capped;
                             match initial_pan {
                                 Some(pan) => doc.pan_offset = pan,

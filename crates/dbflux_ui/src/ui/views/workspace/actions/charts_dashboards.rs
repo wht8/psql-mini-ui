@@ -14,19 +14,6 @@ use crate::ui::labels::{
 };
 use dbflux_ui_base::user_error::record_error;
 
-#[cfg(feature = "telemetry")]
-type DashboardUsageTicket = Option<dbflux_core::observability::usage::UsageTicket>;
-
-#[cfg(feature = "telemetry")]
-fn record_dashboard_open(usage_ticket: DashboardUsageTicket) {
-    if let Some(ticket) = usage_ticket
-        && let Err(error) =
-            ticket.record(dbflux_core::observability::usage::UsageFeature::DashboardOpen)
-    {
-        log::warn!("Usage completion failed: {error:?}");
-    }
-}
-
 /// Finishes a saved-chart write that was applied off the foreground: tells
 /// every subscriber to rebuild, or reports the failure to the user. This is the
 /// first catch site of the error.
@@ -125,13 +112,7 @@ impl Workspace {
         let opened = window_handle
             .update(cx, |_, window, cx| {
                 workspace.update(cx, |workspace, cx| {
-                    workspace.open_dashboard(
-                        dashboard_id,
-                        #[cfg(feature = "telemetry")]
-                        None,
-                        window,
-                        cx,
-                    );
+                    workspace.open_dashboard(dashboard_id, window, cx);
                 })
             })
             .and_then(|updated| updated);
@@ -139,25 +120,6 @@ impl Workspace {
         if let Err(error) = opened {
             log::warn!("Could not open dashboard {dashboard_id} after its write: {error}");
         }
-    }
-
-    /// Captures the `dashboard_open` ticket at the user's open action, so the
-    /// permission check applies there and not when a fetch finishes.
-    #[cfg(feature = "telemetry")]
-    pub(in crate::ui::views::workspace) fn capture_dashboard_usage_ticket(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> DashboardUsageTicket {
-        self.app_state.update(cx, |state, _| {
-            let source = state.telemetry_usage_source(chrono::Utc::now())?;
-            match source.ticket() {
-                Ok(ticket) => ticket,
-                Err(error) => {
-                    log::warn!("Usage ticket capture failed: {error:?}");
-                    None
-                }
-            }
-        })
     }
 
     /// Opens a new `ChartDocument` seeded with the given query.
@@ -346,9 +308,6 @@ impl Workspace {
     pub(in crate::ui::views::workspace) fn open_dashboard(
         &mut self,
         dashboard_id: uuid::Uuid,
-        #[cfg(feature = "telemetry")] usage_ticket: Option<
-            dbflux_core::observability::usage::UsageTicket,
-        >,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -363,19 +322,6 @@ impl Workspace {
                 mgr.activate(id, cx);
             });
             self.set_focus(FocusTarget::Document, window, cx);
-            #[cfg(feature = "telemetry")]
-            if self
-                .app_state
-                .read(cx)
-                .dashboards
-                .dashboard_by_id(dashboard_id)
-                .is_some()
-                && let Some(ticket) = usage_ticket
-                && let Err(error) =
-                    ticket.record(dbflux_core::observability::usage::UsageFeature::DashboardOpen)
-            {
-                log::warn!("Usage completion failed: {error:?}");
-            }
             return;
         }
 
@@ -607,13 +553,6 @@ impl Workspace {
             mgr.open(Tab::Pane(Box::new(pane)), cx);
         });
         self.set_focus(FocusTarget::Document, window, cx);
-        #[cfg(feature = "telemetry")]
-        if let Some(ticket) = usage_ticket
-            && let Err(error) =
-                ticket.record(dbflux_core::observability::usage::UsageFeature::DashboardOpen)
-        {
-            log::warn!("Usage completion failed: {error:?}");
-        }
     }
 
     /// Runs the dashboard import flow after the user confirms JSON input.
@@ -918,7 +857,6 @@ impl Workspace {
         &mut self,
         profile_id: uuid::Uuid,
         name: String,
-        #[cfg(feature = "telemetry")] usage_ticket: DashboardUsageTicket,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -936,8 +874,6 @@ impl Workspace {
             self.tab_manager
                 .update(cx, |mgr, cx| mgr.activate(existing, cx));
             self.set_focus(FocusTarget::Document, window, cx);
-            #[cfg(feature = "telemetry")]
-            record_dashboard_open(usage_ticket);
             return;
         }
 
@@ -995,8 +931,6 @@ impl Workspace {
                     profile_id,
                     specs,
                     app_state,
-                    #[cfg(feature = "telemetry")]
-                    usage_ticket,
                     window,
                     cx,
                 );
@@ -1016,7 +950,6 @@ impl Workspace {
         profile_id: uuid::Uuid,
         specs: Vec<dbflux_core::WidgetImportSpec>,
         app_state: Entity<dbflux_ui_base::AppStateEntity>,
-        #[cfg(feature = "telemetry")] usage_ticket: DashboardUsageTicket,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1162,8 +1095,6 @@ impl Workspace {
             mgr.open(Tab::Pane(Box::new(pane)), cx);
         });
         self.set_focus(FocusTarget::Document, window, cx);
-        #[cfg(feature = "telemetry")]
-        record_dashboard_open(usage_ticket);
     }
 
     // --- Phase P stubs: dashboard and saved-chart workspace actions ---
@@ -2071,71 +2002,4 @@ impl Workspace {
 }
 
 #[cfg(test)]
-mod tests {
-    const CHARTS_CATALOG_KEYS: &[&str] = &[
-        "charts.default_import_name",
-        "charts.orphaned_profile_label",
-        "charts.status.loading_namespaces",
-        "charts.status.loading_metrics",
-        "charts.toast.chart_not_found",
-        "charts.toast.dashboard_not_found",
-        "charts.toast.connection_not_found",
-        "charts.toast.add_profile_first",
-        "charts.toast.import_success",
-        "charts.toast.panel_already_exists",
-        "charts.error.cannot_open_chart",
-        "charts.error.rescale_failed",
-        "charts.error.no_active_connection_import",
-        "charts.error.import_unsupported",
-        "charts.error.import_failed",
-        "charts.error.persist_import_chart_failed",
-        "charts.error.persist_import_dashboard_failed",
-        "charts.error.persist_import_panels_failed",
-        "charts.error.save_dashboard_failed",
-        "charts.error.browsing_unsupported",
-        "charts.error.parse_unsupported",
-        "charts.error.remote_parse_failed",
-        "charts.error.create_dashboard_failed",
-        "charts.error.delete_dashboard_failed",
-        "charts.error.duplicate_dashboard_failed",
-        "charts.error.rename_failed",
-        "charts.error.delete_chart_failed",
-        "charts.error.duplicate_chart_failed",
-        "charts.error.load_namespaces_failed",
-        "charts.error.load_metrics_failed",
-        "charts.error.persist_chart_for_panel_failed",
-        "charts.error.add_panel_failed",
-        "charts.error.persist_metric_chart_for_panel_failed",
-        "charts.error.add_panels_failed",
-    ];
-
-    #[::core::prelude::v1::test]
-    fn charts_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in CHARTS_CATALOG_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[::core::prelude::v1::test]
-    fn charts_dashboard_not_found_differs_between_locales() {
-        let english = dbflux_i18n::t!("charts.toast.dashboard_not_found", locale = "en");
-        let spanish = dbflux_i18n::t!("charts.toast.dashboard_not_found", locale = "es");
-
-        assert_eq!(english, "Dashboard not found");
-        assert_eq!(spanish, "No se encontró el dashboard");
-        assert_ne!(english, spanish);
-    }
-}
+mod tests {}

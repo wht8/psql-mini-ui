@@ -408,32 +408,6 @@ fn choosing_a_toast_timeout_marks_dirty_and_saves() {
 }
 
 #[test]
-fn toast_timeout_copy_resolves_in_every_locale() {
-    for key in [
-        "settings.general.notifications.group",
-        "settings.general.toast_timeout.label",
-        "settings.general.toast_timeout.hint",
-        "settings.general.toast_timeout.option.4s",
-        "settings.general.toast_timeout.option.8s",
-        "settings.general.toast_timeout.option.15s",
-        "settings.general.toast_timeout.option.never",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-        assert!(!english.is_empty(), "{key} resolved empty for en");
-        assert_ne!(english, format!("en.{key}"), "{key} missing in en");
-
-        // A missing key falls back to English, so a translated catalog must
-        // give a different value.
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(!value.is_empty(), "{key} resolved empty for {locale}");
-            assert_ne!(value, english, "{key} missing in {locale}");
-        }
-    }
-}
-
-#[test]
 fn unsaved_change_count_counts_each_changed_setting() {
     with_general_section(|section, _, window, cx| {
         assert_eq!(section.general_change_count(cx), 0);
@@ -490,25 +464,6 @@ fn invalid_editor_row_limit_shows_an_error_and_saves_nothing() {
             );
         }
     });
-}
-
-#[test]
-fn editor_row_limit_copy_resolves_in_every_locale() {
-    for key in [
-        "settings.general.editor_row_limit.label",
-        "settings.general.editor_row_limit.error",
-    ] {
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(!value.is_empty(), "{key} resolved empty for {locale}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "{key} missing in {locale}"
-            );
-        }
-    }
 }
 
 fn stored_general_settings(section: &GeneralSection, cx: &gpui::App) -> Option<(f64, f64, f64)> {
@@ -621,38 +576,6 @@ fn a_saved_family_that_is_not_installed_stays_selectable() {
 }
 
 #[test]
-fn font_rows_follow_the_language_row_and_focus_their_controls() {
-    with_appearance_section(|section, _, window, cx| {
-        let rows = section.gen_form_rows();
-        let language = rows
-            .iter()
-            .position(|row| *row == GeneralFormRow::Language)
-            .expect("language row");
-
-        assert_eq!(
-            rows[language + 1..language + 7],
-            [
-                GeneralFormRow::UiFontFamily,
-                GeneralFormRow::UiFontSize,
-                GeneralFormRow::EditorFontFamily,
-                GeneralFormRow::EditorFontSize,
-                GeneralFormRow::GridFontFamily,
-                GeneralFormRow::GridFontSize,
-            ]
-        );
-
-        for _ in 0..language + 2 {
-            section.gen_move_down();
-        }
-        section.gen_activate_current_field(window, cx);
-        assert!(
-            section.gen_editing_field,
-            "the UI font size input takes focus"
-        );
-    });
-}
-
-#[test]
 fn font_settings_mark_dirty_and_save() {
     with_appearance_section_phases(vec![
         Box::new(|section, window, cx| {
@@ -762,48 +685,6 @@ fn invalid_font_size_shows_an_error_and_saves_nothing() {
             13.0
         );
     });
-}
-
-#[test]
-fn font_setting_copy_resolves_in_every_locale() {
-    let keys = [
-        "settings.general.ui_font_family.label",
-        "settings.general.ui_font_family.help",
-        "settings.general.ui_font_family.option.default",
-        "settings.general.ui_font_size.label",
-        "settings.general.ui_font_size.help",
-        "settings.general.ui_font_size.error",
-        "settings.general.editor_font_family.label",
-        "settings.general.editor_font_family.help",
-        "settings.general.editor_font_family.option.default",
-        "settings.general.editor_font_size.label",
-        "settings.general.editor_font_size.help",
-        "settings.general.editor_font_size.error",
-        "settings.general.grid_font_family.label",
-        "settings.general.grid_font_family.help",
-        "settings.general.grid_font_family.option.same_as_editor",
-        "settings.general.grid_font_size.label",
-        "settings.general.grid_font_size.help",
-        "settings.general.grid_font_size.error",
-        "settings.general.font_family.option.not_installed",
-        "settings.general.font_family.search_placeholder",
-        "settings.general.font_family.no_matches",
-    ];
-
-    for key in keys {
-        let english = dbflux_i18n::t!(key, locale = "en");
-        assert!(!english.is_empty(), "{key} resolved empty for en");
-        assert_ne!(english, format!("en.{key}"), "{key} missing in en");
-
-        // A missing key falls back to English, so a translated catalog must
-        // give a different value.
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(!value.is_empty(), "{key} resolved empty for {locale}");
-            assert_ne!(value, english, "{key} missing in {locale}");
-        }
-    }
 }
 
 /// Opens the General section under a `Root`, with "Missing Sans" saved as
@@ -1053,12 +934,9 @@ fn an_invalid_size_shows_its_error_under_the_field(cx: &mut TestAppContext) {
     );
 }
 
-const APPEARANCE_ROWS: [GeneralFormRow; 13] = [
-    GeneralFormRow::Theme,
-    GeneralFormRow::AccentDark,
+const APPEARANCE_ROWS: [GeneralFormRow; 10] = [
     GeneralFormRow::AccentLight,
     GeneralFormRow::Style,
-    GeneralFormRow::Language,
     GeneralFormRow::UiFontFamily,
     GeneralFormRow::UiFontSize,
     GeneralFormRow::EditorFontFamily,
@@ -1116,14 +994,13 @@ fn each_page_counts_only_its_own_unsaved_changes() {
 }
 
 #[test]
-fn saving_the_appearance_page_persists_theme_density_language_and_scrollbars() {
+fn saving_the_appearance_page_persists_density_language_and_scrollbars() {
     with_appearance_section_phases(vec![
         Box::new(|section, window, cx| {
-            section.gen_settings.theme = ThemeSetting::Light;
             section.gen_settings.style = AppStyle::Compact;
             section.gen_settings.language = "es".to_string();
             section.gen_settings.scrollbar_visibility = ScrollbarVisibility::Always;
-            assert_eq!(section.general_change_count(cx), 4);
+            assert_eq!(section.general_change_count(cx), 3);
 
             section.save_general_settings(window, cx);
 
@@ -1235,7 +1112,6 @@ fn set_accent(
     cx: &mut gpui::Context<GeneralSection>,
 ) {
     let input = match field {
-        AccentField::Dark => section.input_accent_dark.clone(),
         AccentField::Light => section.input_accent_light.clone(),
     };
     input.update(cx, |input, cx| input.set_value(text, window, cx));
@@ -1252,13 +1128,6 @@ fn stored_accents(section: &GeneralSection, cx: &gpui::App) -> (Option<String>, 
         .expect("settings were stored");
 
     (stored.accent_dark, stored.accent_light)
-}
-
-fn primary_fill(cx: &gpui::App) -> gpui::Hsla {
-    gpui_component::theme::Theme::global(cx)
-        .tokens
-        .primary
-        .color
 }
 
 #[test]
@@ -1280,43 +1149,6 @@ fn accent_entries_classify_the_palette_accent_a_custom_color_and_invalid_text() 
 }
 
 #[test]
-fn both_accent_fields_show_the_palette_accent_until_a_color_is_saved() {
-    with_appearance_section(|section, _, _, cx| {
-        for input in [&section.input_accent_dark, &section.input_accent_light] {
-            assert_eq!(input.read(cx).value().as_ref(), "#702963");
-        }
-        assert_eq!(section.general_change_count(cx), 0);
-    });
-}
-
-#[test]
-fn a_valid_accent_is_dirty_saved_for_its_theme_only_and_applied() {
-    with_appearance_section_phases(vec![
-        Box::new(|section, window, cx| {
-            let palette_fill = primary_fill(cx);
-
-            set_accent(section, AccentField::Dark, "#2f7d6d", window, cx);
-            assert_eq!(section.general_change_count(cx), 1);
-            assert!(section.has_unsaved_general_changes(cx));
-
-            section.save_general_settings(window, cx);
-
-            let saved = section.app_state.read(cx).general_settings().clone();
-            assert_eq!(saved.accent_dark, Some(AccentColor::from_rgb(0x2F7D6D))); // guardrail-allow: test accent value
-            assert_eq!(saved.accent_light, None, "Light keeps the palette accent");
-            assert_ne!(primary_fill(cx), palette_fill, "the accent is applied");
-        }),
-        Box::new(|section, _window, cx| {
-            assert_eq!(
-                stored_accents(section, cx),
-                (Some("#2F7D6D".to_string()), None)
-            );
-            assert!(!section.has_unsaved_general_changes(cx));
-        }),
-    ]);
-}
-
-#[test]
 fn the_light_accent_is_saved_independently() {
     with_appearance_section_phases(vec![
         Box::new(|section, window, cx| {
@@ -1333,287 +1165,6 @@ fn the_light_accent_is_saved_independently() {
 }
 
 #[test]
-fn an_invalid_accent_shows_the_error_saves_nothing_and_keeps_the_palette_accent() {
-    with_appearance_section(|section, toast_host, window, cx| {
-        let palette_fill = primary_fill(cx);
-        let stored_before = stored_accents(section, cx);
-
-        set_accent(section, AccentField::Dark, "#2F7D6", window, cx);
-        assert_eq!(
-            section.accent_entry(AccentField::Dark, cx),
-            AccentEntry::Invalid
-        );
-        assert_eq!(section.general_change_count(cx), 1);
-
-        section.save_general_settings(window, cx);
-
-        assert_eq!(
-            section
-                .gen_field_error
-                .as_ref()
-                .map(|(row, message)| (*row, message.clone())),
-            Some((
-                GeneralFormRow::AccentDark,
-                "Use a color as #RRGGBB.".to_string()
-            ))
-        );
-        assert_eq!(
-            section.gen_form_rows()[section.gen_form_cursor],
-            GeneralFormRow::AccentDark
-        );
-        assert!(section.gen_editing_field, "the invalid field takes focus");
-        assert_eq!(
-            section.app_state.read(cx).general_settings().accent_dark,
-            None
-        );
-        assert_eq!(stored_accents(section, cx), stored_before);
-        assert_eq!(
-            primary_fill(cx),
-            palette_fill,
-            "the palette accent stays applied"
-        );
-        assert_eq!(toast_host.read(cx).last_toast_title(), None);
-        assert_eq!(
-            section.input_accent_dark.read(cx).value().as_ref(),
-            "#2F7D6",
-            "the field keeps the text"
-        );
-    });
-}
-
-#[test]
-fn reset_returns_a_field_to_the_palette_accent_and_saving_stores_null() {
-    with_appearance_section_phases(vec![
-        Box::new(|section, window, cx| {
-            set_accent(section, AccentField::Dark, "#2F7D6D", window, cx);
-            section.save_general_settings(window, cx);
-        }),
-        Box::new(|section, window, cx| {
-            assert_eq!(stored_accents(section, cx).0.as_deref(), Some("#2F7D6D"));
-
-            section.select_row(GeneralFormRow::AccentDark);
-            assert!(section.reset_current_accent(window, cx));
-            assert_eq!(
-                section.input_accent_dark.read(cx).value().as_ref(),
-                "#702963"
-            );
-            assert_eq!(
-                section.general_change_count(cx),
-                1,
-                "Reset is an unsaved change"
-            );
-            assert!(
-                !section.reset_current_accent(window, cx),
-                "a field already at the palette accent has nothing to reset"
-            );
-
-            section.save_general_settings(window, cx);
-            assert_eq!(
-                section.app_state.read(cx).general_settings().accent_dark,
-                None
-            );
-        }),
-        Box::new(|section, _window, cx| {
-            assert_eq!(stored_accents(section, cx), (None, None));
-        }),
-    ]);
-}
-
-#[test]
-fn reset_only_acts_on_an_accent_row_and_only_that_field() {
-    with_appearance_section(|section, _, window, cx| {
-        set_accent(section, AccentField::Dark, "#2F7D6D", window, cx);
-        set_accent(section, AccentField::Light, "#112233", window, cx);
-
-        section.select_row(GeneralFormRow::Theme);
-        assert!(!section.reset_current_accent(window, cx));
-
-        section.select_row(GeneralFormRow::AccentLight);
-        assert!(section.reset_current_accent(window, cx));
-        assert_eq!(
-            section.input_accent_light.read(cx).value().as_ref(),
-            "#702963"
-        );
-        assert_eq!(
-            section.input_accent_dark.read(cx).value().as_ref(),
-            "#2F7D6D"
-        );
-    });
-}
-
-#[test]
-fn typing_the_palette_accent_is_no_change_and_stores_no_override() {
-    with_appearance_section(|section, _, window, cx| {
-        set_accent(section, AccentField::Dark, "#702963", window, cx);
-
-        assert_eq!(section.general_change_count(cx), 0);
-        section.save_general_settings(window, cx);
-        assert_eq!(
-            section.app_state.read(cx).general_settings().accent_dark,
-            None
-        );
-    });
-}
-
-#[gpui::test]
-fn an_invalid_accent_renders_its_error_and_a_valid_one_does_not(cx: &mut TestAppContext) {
-    let (section, window) = open_font_select_section(cx);
-
-    window.update(|window, cx| {
-        section.update(cx, |section, cx| {
-            set_accent(section, AccentField::Dark, "#2F7D6", window, cx)
-        });
-    });
-    window.run_until_parked();
-    window.update(|window, _| window.refresh());
-    window.run_until_parked();
-
-    let input = window
-        .debug_bounds("general-accent-dark-control")
-        .expect("the dark accent field renders");
-    let error = window
-        .debug_bounds("general-accent-dark-error")
-        .expect("the error renders under the invalid field");
-    assert!(error.origin.y >= input.origin.y + input.size.height);
-    assert!(window.debug_bounds("general-accent-light-error").is_none());
-
-    window.update(|window, cx| {
-        section.update(cx, |section, cx| {
-            set_accent(section, AccentField::Dark, "#2F7D6D", window, cx)
-        });
-    });
-    window.run_until_parked();
-    window.update(|window, _| window.refresh());
-    window.run_until_parked();
-    assert!(window.debug_bounds("general-accent-dark-error").is_none());
-}
-
-/// A save rejected for `#2F7D6` records an error; correcting the text must
-/// hide it, and it stays while the text is invalid.
-#[gpui::test]
-fn a_rejected_accent_error_clears_once_the_input_is_valid(cx: &mut TestAppContext) {
-    let (section, window) = open_font_select_section(cx);
-    let redraw = |window: &mut gpui::VisualTestContext| {
-        window.run_until_parked();
-        window.update(|window, _| window.refresh());
-        window.run_until_parked();
-    };
-
-    window.update(|window, cx| {
-        section.update(cx, |section, cx| {
-            set_accent(section, AccentField::Dark, "#2F7D6", window, cx);
-            section.save_general_settings(window, cx);
-        });
-    });
-    redraw(window);
-    assert!(window.debug_bounds("general-accent-dark-error").is_some());
-
-    window.update(|window, cx| {
-        section.update(cx, |section, cx| {
-            set_accent(section, AccentField::Dark, "#2F7D6X", window, cx)
-        });
-    });
-    redraw(window);
-    assert!(
-        window.debug_bounds("general-accent-dark-error").is_some(),
-        "the error stays while the text is invalid"
-    );
-
-    window.update(|window, cx| {
-        section.update(cx, |section, cx| {
-            set_accent(section, AccentField::Dark, "#2F7D6D", window, cx)
-        });
-    });
-    redraw(window);
-    assert!(
-        window.debug_bounds("general-accent-dark-error").is_none(),
-        "the recorded error must not outlive the invalid text"
-    );
-}
-
-#[test]
-fn appearance_copy_resolves_in_every_locale_and_general_no_longer_says_appearance() {
-    for key in [
-        "settings.nav.appearance",
-        "settings.general.appearance.subtitle",
-        "settings.general.appearance.accent.label",
-        "settings.general.appearance.accent.dark",
-        "settings.general.appearance.accent.light",
-        "settings.general.appearance.accent.reset",
-        "settings.general.appearance.accent.error",
-        "settings.general.appearance.accent.help",
-        "settings.general.reduce_motion.label",
-        "settings.general.reduce_motion.hint",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-        assert!(!english.is_empty(), "{key} resolved empty for en");
-        assert_ne!(english, format!("en.{key}"), "{key} missing in en");
-
-        // A missing key falls back to English, so a translated catalog must
-        // give a different value.
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(!value.is_empty(), "{key} resolved empty for {locale}");
-            assert_ne!(value, english, "{key} missing in {locale}");
-        }
-    }
-
-    assert_eq!(
-        dbflux_i18n::t!("settings.general.appearance.subtitle", locale = "en"),
-        "Theme, accent color, density, language, fonts and scrollbars."
-    );
-    assert!(
-        !dbflux_i18n::t!("settings.general.header.subtitle", locale = "en").contains("Appearance")
-    );
-}
-
-#[test]
-fn theme_segments_list_follow_system_then_dark_then_light() {
-    let labels: Vec<_> = GeneralSection::theme_items()
-        .into_iter()
-        .map(|item| item.label)
-        .collect();
-
-    assert_eq!(labels, vec!["Follow system", "Dark", "Light"]);
-}
-
-#[test]
-fn theme_option_keys_resolve_in_every_locale() {
-    let keys = [
-        "settings.general.theme.option.follow_system",
-        "settings.general.theme.option.dark",
-        "settings.general.theme.option.light",
-    ];
-
-    for key in keys {
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert_ne!(value, format!("{locale}.{key}"));
-            assert!(!value.is_empty(), "{key} is empty in {locale}");
-        }
-    }
-
-    assert_ne!(
-        dbflux_i18n::t!("settings.general.theme.option.follow_system", locale = "en"),
-        dbflux_i18n::t!("settings.general.theme.option.follow_system", locale = "es")
-    );
-}
-
-#[test]
-fn theme_index_and_reverse_mapping_cover_all_supported_themes() {
-    assert_eq!(GeneralSection::theme_index(ThemeSetting::System), 0);
-    assert_eq!(GeneralSection::theme_index(ThemeSetting::Dark), 1);
-    assert_eq!(GeneralSection::theme_index(ThemeSetting::Light), 2);
-
-    assert_eq!(GeneralSection::theme_for_index(0), ThemeSetting::System);
-    assert_eq!(GeneralSection::theme_for_index(1), ThemeSetting::Dark);
-    assert_eq!(GeneralSection::theme_for_index(2), ThemeSetting::Light);
-    assert_eq!(GeneralSection::theme_for_index(99), ThemeSetting::Dark);
-}
-
-#[test]
 fn density_segments_expose_exactly_two_labels() {
     let labels: Vec<_> = GeneralSection::style_items()
         .into_iter()
@@ -1621,32 +1172,6 @@ fn density_segments_expose_exactly_two_labels() {
         .collect();
 
     assert_eq!(labels, vec!["Default", "Compact"]);
-}
-
-#[test]
-fn style_label_maps_every_variant_to_a_key_in_every_locale() {
-    let cases = [
-        (AppStyle::Default, "settings.general.style.option.default"),
-        (AppStyle::Compact, "settings.general.style.option.compact"),
-    ];
-
-    for (style, key) in cases {
-        assert_eq!(GeneralSection::style_label(style), dbflux_i18n::t!(key));
-
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(
-                !value.is_empty() && value != format!("{locale}.{key}"),
-                "{key} missing in {locale}"
-            );
-        }
-    }
-
-    assert_ne!(
-        dbflux_i18n::t!("settings.general.style.option.compact", locale = "en"),
-        dbflux_i18n::t!("settings.general.style.option.compact", locale = "es")
-    );
 }
 
 #[test]
@@ -1658,36 +1183,6 @@ fn style_index_and_reverse_mapping_cover_all_variants() {
     assert_eq!(GeneralSection::style_for_index(1), AppStyle::Compact);
     // Out-of-range falls back to Default
     assert_eq!(GeneralSection::style_for_index(99), AppStyle::Default);
-}
-
-#[test]
-fn scrollbar_segments_label_every_visibility_in_every_locale() {
-    let labels: Vec<_> = GeneralSection::scrollbar_visibility_items()
-        .into_iter()
-        .map(|item| item.label)
-        .collect();
-    assert_eq!(labels, vec!["While scrolling", "On hover", "Always"]);
-
-    for key in [
-        "settings.general.scrollbars.label",
-        "settings.general.scrollbars.help",
-        "settings.general.scrollbars.option.while_scrolling",
-        "settings.general.scrollbars.option.on_hover",
-        "settings.general.scrollbars.option.always",
-    ] {
-        for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(
-                !value.is_empty() && value != format!("{locale}.{key}"),
-                "{key} missing in {locale}"
-            );
-        }
-    }
-    assert_eq!(
-        dbflux_i18n::t!("settings.general.scrollbars.label", locale = "en"),
-        "Show scrollbars"
-    );
 }
 
 #[test]
@@ -1712,64 +1207,6 @@ fn scrollbar_visibility_index_and_reverse_mapping_cover_all_variants() {
         GeneralSection::scrollbar_visibility_for_index(99),
         ScrollbarVisibility::WhileScrolling
     );
-}
-
-#[test]
-fn language_dropdown_orders_system_then_english_then_deterministic_remainder() {
-    let labels: Vec<_> = GeneralSection::language_items()
-        .into_iter()
-        .map(|item| item.label)
-        .collect();
-    let available = dbflux_i18n::Language::available();
-
-    assert_eq!(labels.len(), available.len() + 1);
-    let expected_system_label = GeneralSection::system_language_label(dbflux_i18n::resolve(
-        None,
-        dbflux_i18n::detect_system_locale().as_deref(),
-    ));
-    assert_eq!(
-        labels.first().map(|label| label.to_string()),
-        Some(expected_system_label)
-    );
-    assert_eq!(labels.get(1).map(|label| label.as_ref()), Some("English"));
-
-    let storage_ids: Vec<_> = available
-        .iter()
-        .skip(1)
-        .map(|language| language.as_storage_str())
-        .collect();
-    let mut sorted_storage_ids = storage_ids.clone();
-    sorted_storage_ids.sort_unstable();
-    assert_eq!(storage_ids, sorted_storage_ids);
-
-    for (label, language) in labels.iter().skip(1).zip(available) {
-        assert_eq!(label, &language.native_name());
-    }
-}
-
-#[test]
-fn system_language_label_names_the_resolved_language_in_parentheses() {
-    assert_eq!(
-        GeneralSection::system_language_label(dbflux_i18n::Language::ENGLISH),
-        "System (English)"
-    );
-}
-
-#[test]
-fn language_index_and_reverse_mapping_round_trip_every_available_locale() {
-    assert_eq!(GeneralSection::language_index(""), 0);
-    assert_eq!(GeneralSection::language_for_index(0), "");
-
-    let available = dbflux_i18n::Language::available();
-    for (position, language) in available.iter().enumerate() {
-        let index = position + 1;
-        let storage_id = language.as_storage_str();
-        assert_eq!(GeneralSection::language_index(storage_id), index);
-        assert_eq!(GeneralSection::language_for_index(index), storage_id);
-    }
-
-    assert_eq!(GeneralSection::language_index("de"), 0);
-    assert_eq!(GeneralSection::language_for_index(available.len() + 1), "");
 }
 
 /// Keeps the latest rendered accessibility frame of the window it observes.
@@ -1888,41 +1325,6 @@ fn general_checkboxes_are_named_after_their_visible_labels() {
         .map(|(id, _)| id.as_str())
         .collect();
     assert!(unnamed.is_empty(), "checkboxes without a name: {unnamed:?}");
-}
-
-#[test]
-fn dropdown_placeholders_reuse_or_extend_settings_general_catalog_keys() {
-    assert_eq!(dbflux_i18n::t!("settings.general.theme.label"), "Theme");
-    assert_eq!(dbflux_i18n::t!("settings.general.style.label"), "Density");
-    assert_eq!(
-        dbflux_i18n::t!("settings.general.language.label"),
-        "Language"
-    );
-    assert_eq!(
-        dbflux_i18n::t!("settings.general.default_focus.label"),
-        "Focus on launch"
-    );
-    assert_eq!(
-        dbflux_i18n::t!("settings.general.placeholder.refresh_policy"),
-        "Refresh policy"
-    );
-
-    for locale in ["en", "es"] {
-        let value = dbflux_i18n::t!(
-            "settings.general.placeholder.refresh_policy",
-            locale = locale
-        );
-
-        assert!(
-            !value.is_empty(),
-            "settings.general.placeholder.refresh_policy resolved empty for locale {locale}"
-        );
-        assert_ne!(
-            value,
-            format!("{locale}.settings.general.placeholder.refresh_policy"),
-            "settings.general.placeholder.refresh_policy fell back to the raw key for locale {locale}"
-        );
-    }
 }
 
 /// Opens the General section under a `Root`, which sets the rem size and

@@ -188,52 +188,6 @@ mod tests {
         );
     }
 
-    /// `mapping_mode_option_label` covers every `TableMappingMode` variant
-    /// (exhaustive match, no wildcard arm — a new variant fails the build
-    /// until its `document.migrate_wizard.mapping_mode.*` entry is added
-    /// here), resolves non-empty in both locales, and diverges between them.
-    #[test]
-    fn mapping_mode_option_label_resolves_and_differs_in_both_locales() {
-        let modes = [
-            TableMappingMode::Create,
-            TableMappingMode::Existing,
-            TableMappingMode::Recreate,
-            TableMappingMode::Skip,
-            TableMappingMode::Truncate,
-        ];
-        for mode in modes {
-            let key = match mode {
-                TableMappingMode::Create => "document.migrate_wizard.mapping_mode.create",
-                TableMappingMode::Existing => "document.migrate_wizard.mapping_mode.existing",
-                TableMappingMode::Recreate => "document.migrate_wizard.mapping_mode.recreate",
-                TableMappingMode::Skip => "document.migrate_wizard.mapping_mode.skip",
-                TableMappingMode::Truncate => "document.migrate_wizard.mapping_mode.truncate",
-            };
-
-            let label = mapping_mode_option_label(mode);
-            assert!(
-                !label.is_empty(),
-                "mapping_mode_option_label({mode:?}) resolved empty"
-            );
-            assert_eq!(label, dbflux_i18n::t!(key));
-
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert_ne!(en, es, "{key} must differ between en and es");
-        }
-    }
-
     #[test]
     fn default_mapping_mode_is_existing_when_target_exists_else_create() {
         assert_eq!(default_mapping_mode(true), TableMappingMode::Existing);

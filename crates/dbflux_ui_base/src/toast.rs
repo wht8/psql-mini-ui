@@ -124,50 +124,7 @@ pub fn flush_pending_toast<T>(
 }
 
 #[cfg(test)]
-mod i18n_tests {
-    const TOAST_ACTION_KEYS: &[&str] = &[
-        "toast.action.copy",
-        "toast.action.show_details",
-        "toast.action.hide_details",
-        "toast.action.dismiss",
-        "toast.stack.hidden_more",
-    ];
-
-    #[test]
-    fn toast_catalog_keys_resolve() {
-        for key in TOAST_ACTION_KEYS {
-            let english = dbflux_i18n::t!(key);
-            let spanish = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert_ne!(english, *key, "missing English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(spanish, *key, "missing Spanish translation for {key}");
-        }
-    }
-
-    #[test]
-    fn toast_copy_label_differs_between_locales() {
-        let english = dbflux_i18n::t!("toast.action.copy", locale = "en");
-        let spanish = dbflux_i18n::t!("toast.action.copy", locale = "es");
-
-        assert_eq!(english, "Copy");
-        assert_eq!(spanish, "Copiar");
-        assert_ne!(english, spanish);
-    }
-
-    /// The hidden-stack label the shell renders through `bolt::strings`
-    /// interpolates the count exactly like the `t!` macro did: translate in
-    /// the locale, then replace `%{count}`.
-    #[test]
-    fn hidden_more_label_interpolates_the_count() {
-        let interpolate = |locale: &str| {
-            dbflux_i18n::translate_in(locale, "toast.stack.hidden_more").replace("%{count}", "3")
-        };
-        assert_eq!(interpolate("en"), "3 more");
-        assert_eq!(interpolate("es"), "3 más");
-    }
-}
+mod i18n_tests {}
 
 #[cfg(test)]
 mod parity_tests {

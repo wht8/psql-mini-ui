@@ -462,38 +462,6 @@ mod tests {
     fn default_import_name_constant_is_correct() {
         assert_eq!(DEFAULT_IMPORT_NAME, "Imported Dashboard");
     }
-
-    #[test]
-    fn modal_title_matches_translated_catalog_and_diverges_by_locale() {
-        let en = dbflux_i18n::t!("modals.import_dashboard.title", locale = "en");
-        let es = dbflux_i18n::t!("modals.import_dashboard.title", locale = "es");
-        assert!(!en.contains("CloudWatch"));
-        assert_eq!(en, "Import Dashboard from JSON");
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn import_dashboard_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.import_dashboard.title",
-            "modals.import_dashboard.name_label",
-            "modals.import_dashboard.name_placeholder",
-            "modals.import_dashboard.json_label",
-            "modals.import_dashboard.json_placeholder",
-            "modals.import_dashboard.name_error",
-            "modals.import_dashboard.format",
-            "modals.import_dashboard.compact",
-            "modals.import_dashboard.cancel",
-            "modals.import_dashboard.confirm",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
 }
 
 #[cfg(test)]

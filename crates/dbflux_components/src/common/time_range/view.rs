@@ -559,31 +559,6 @@ mod tests {
     ];
 
     #[test]
-    fn preset_label_maps_every_variant_to_a_key_in_every_locale() {
-        for (range, key) in PRESET_KEYS {
-            assert_eq!(TimeRangePanel::preset_label(range), dbflux_i18n::t!(key));
-
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty() && value != key && value != format!("{locale}.{key}"),
-                    "{locale} missing for {key}"
-                );
-            }
-        }
-
-        assert_eq!(
-            dbflux_i18n::t!("common.time_range.preset.last_24_hours", locale = "en"),
-            "24h"
-        );
-        assert_ne!(
-            dbflux_i18n::t!("common.time_range.preset.last_24_hours", locale = "en"),
-            dbflux_i18n::t!("common.time_range.preset.last_24_hours", locale = "ko")
-        );
-    }
-
-    #[test]
     fn preset_items_and_label_for_index_follow_the_preset_order() {
         let items = TimeRangePanel::preset_items();
 

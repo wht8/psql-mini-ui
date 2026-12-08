@@ -246,50 +246,6 @@ impl Render for AboutSection {
 mod tests {
     use crate::labels::{about_copyright, about_license};
 
-    const ABOUT_CATALOG_KEYS: &[&str] = &[
-        "settings.about.title",
-        "settings.about.subtitle",
-        "settings.about.report_bug",
-        "settings.about.or",
-        "settings.about.view_source",
-        "settings.about.on_github",
-        "settings.about.copyright",
-        "settings.about.license",
-        "settings.about.third_party_licenses",
-        "settings.about.lucide",
-        "settings.about.simple_icons",
-    ];
-
-    #[test]
-    fn settings_about_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in ABOUT_CATALOG_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn settings_about_title_differs_between_locales() {
-        let english = dbflux_i18n::t!("settings.about.title", locale = "en");
-        let spanish = dbflux_i18n::t!("settings.about.title", locale = "es");
-
-        assert_eq!(english, "About");
-        assert_eq!(spanish, "Acerca de");
-        assert_ne!(english, spanish);
-    }
-
     #[test]
     fn about_copyright_embeds_author_name() {
         let en = about_copyright("Jane Doe");

@@ -764,7 +764,7 @@ mod tests {
     use crate::transport::RpcClient;
     use dbflux_core::{
         Connection, DatabaseCategory, DbError, DbKind, DriverCapabilities, DriverMetadataBuilder,
-        KeyValueApi, QueryLanguage, QueryRequest, RowInsert, RowPatch, Value,
+        QueryLanguage, QueryRequest, RowInsert, RowPatch, Value,
     };
     use dbflux_core::{
         ExecutionClassification, LocalizedText, RootItemPresentation, RootSectionAction,
@@ -1222,41 +1222,6 @@ mod tests {
     fn bulk_schema_columns_allowed_from_v1_4() {
         assert!(ensure_bulk_schema_columns_supported(ProtocolVersion::new(1, 4)).is_ok());
         assert!(ensure_bulk_schema_columns_supported(ProtocolVersion::new(1, 5)).is_ok());
-    }
-
-    #[test]
-    fn key_count_against_an_older_host_is_not_supported_without_a_frame() {
-        let socket_id = format!("key-count-ipc-{}", Uuid::new_v4());
-        let server = FakeDriverRpcServer::start(
-            FakeDriverRpcConfig::new(&socket_id).with_actions(vec![FakeDriverAction::Pong]),
-        )
-        .expect("start server");
-        let socket_name = driver_socket_name(&socket_id).expect("socket name");
-        let client = Arc::new(RpcClient::connect(socket_name.borrow()).expect("connect"));
-        let connection = IpcConnection::new(
-            client,
-            Uuid::nil(),
-            DbKind::Redis,
-            DriverMetadataBuilder::new(
-                "test",
-                "Test",
-                DatabaseCategory::KeyValue,
-                QueryLanguage::RedisCommands,
-            )
-            .build(),
-            dbflux_core::DriverCapabilities::empty(),
-            dbflux_core::SchemaLoadingStrategy::SingleDatabase,
-            dbflux_core::SchemaFeatures::empty(),
-            dbflux_core::CodeGenCapabilities::empty(),
-        );
-
-        assert!(matches!(
-            KeyValueApi::key_count(&connection, None),
-            Err(DbError::NotSupported(_))
-        ));
-        // The scripted pong must remain available: the refused count sent nothing.
-        assert!(connection.ping().is_ok());
-        server.wait().expect("server completed");
     }
 
     #[test]

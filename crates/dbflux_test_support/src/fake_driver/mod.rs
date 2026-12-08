@@ -3,29 +3,21 @@ use dbflux_core::secrecy::{ExposeSecret, SecretSlice, SecretString};
 use dbflux_core::{
     Connection, ConnectionProfile, CrudResult, DatabaseCategory, DbConfig, DbDriver, DbError,
     DbKind, DdlCapabilities, DriverCapabilities, DriverFormDef, DriverLimits, DriverMetadata,
-    FormFieldKind, FormSection, FormTab, FormValues, Icon, MutationCapabilities, QueryCapabilities,
-    QueryHandle, QueryLanguage, QueryRequest, QueryResult, RowDelete, RowInsert, RowPatch,
-    SchemaLoadingStrategy, SchemaSnapshot, SqlDialect, SqlLanguageService, SyntaxInfo, TableInfo,
-    TransactionCapabilities, TransferFamily, field, field_required,
+    FormValues, Icon, MutationCapabilities, QueryCapabilities, QueryHandle, QueryLanguage,
+    QueryRequest, QueryResult, RowDelete, RowInsert, RowPatch, SchemaLoadingStrategy,
+    SchemaSnapshot, SqlDialect, SqlLanguageService, SyntaxInfo, TableInfo, TransactionCapabilities,
+    TransferFamily,
 };
 use dbflux_core::{DatabaseInfo, DefaultSqlDialect};
 use dbflux_core::{
-    MAX_TAGS, SecretCreateChoices, SecretCreateRequest, SecretCreated, SecretDeleteRequest,
-    SecretDeletion, SecretDescriptionChange, SecretDescriptionUpdate, SecretDetails,
-    SecretListPage, SecretListRequest, SecretPayload, SecretPutRequest, SecretRollback,
-    SecretRollbackRequest, SecretRotation, SecretRotationChange, SecretRotationStart,
-    SecretRotationUpdate, SecretStoreCapabilities, SecretStoreDescriptor, SecretStoreSource,
-    SecretSummary, SecretTag, SecretTagsUpdate, SecretValue, SecretVersionInfo, SecretVersionStage,
+    MAX_TAGS, SecretCreateRequest, SecretCreated, SecretDeleteRequest, SecretDeletion,
+    SecretDescriptionChange, SecretDescriptionUpdate, SecretDetails, SecretListPage,
+    SecretListRequest, SecretPayload, SecretPutRequest, SecretRollback, SecretRollbackRequest,
+    SecretRotation, SecretRotationChange, SecretRotationStart, SecretRotationUpdate,
+    SecretStoreCapabilities, SecretStoreDescriptor, SecretStoreSource, SecretSummary,
+    SecretTagsUpdate, SecretValue, SecretVersionInfo, SecretVersionStage,
 };
-use dbflux_driver_cloudwatch::CLOUDWATCH_FORM;
-use dbflux_driver_dynamodb::DYNAMODB_FORM;
-use dbflux_driver_influxdb::INFLUXDB_FORM;
-use dbflux_driver_mongodb::{MONGODB_FORM, MongoLanguageService};
-use dbflux_driver_mssql::SQLSERVER_FORM;
-use dbflux_driver_mysql::MYSQL_FORM;
 use dbflux_driver_postgres::POSTGRES_FORM;
-use dbflux_driver_redis::{REDIS_FORM, RedisLanguageService};
-use dbflux_driver_redshift::{METADATA as REDSHIFT_METADATA, REDSHIFT_FORM};
 use dbflux_driver_sqlite::SQLITE_FORM;
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -42,7 +34,7 @@ use metadata::*;
 use root_sections::FakeRootSectionSource;
 
 pub use root_sections::fake_section_item;
-use secret_store::{FakeSecretStore, fake_secret_stores};
+use secret_store::FakeSecretStore;
 
 pub use secret_store::{
     FAKE_KMS_DENIED_MESSAGE, FAKE_PARAMETER_STORE_ID, FAKE_ROTATION_FUNCTION, FAKE_SECRET_BINARY,
@@ -535,132 +527,6 @@ impl DbDriver for FakeDriver {
                     connection_id: None,
                 }
             }
-            DbKind::MySQL | DbKind::MariaDB => DbConfig::MySQL {
-                use_uri: false,
-                uri: None,
-                host: get_string(values, "host", "localhost"),
-                port: get_u16(values, "port", 3306),
-                user: get_string(values, "user", "root"),
-                database: get_optional_string(values, "database"),
-                ssl_mode: None,
-                ssl_root_cert_path: None,
-                ssl_client_cert_path: None,
-                ssl_client_key_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-            },
-            DbKind::MongoDB => DbConfig::MongoDB {
-                use_uri: false,
-                uri: None,
-                host: get_string(values, "host", "localhost"),
-                port: get_u16(values, "port", 27017),
-                user: get_optional_string(values, "user"),
-                database: get_optional_string(values, "database"),
-                auth_database: get_optional_string(values, "auth_database"),
-                ssl_mode: None,
-                ssl_root_cert_path: None,
-                ssl_client_cert_path: None,
-                ssl_client_key_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-            },
-            DbKind::Redis => DbConfig::Redis {
-                use_uri: false,
-                uri: None,
-                host: get_string(values, "host", "localhost"),
-                port: get_u16(values, "port", 6379),
-                user: get_optional_string(values, "user"),
-                database: get_u32_opt(values, "database"),
-                tls: false,
-                ssl_mode: None,
-                ssl_root_cert_path: None,
-                ssl_client_cert_path: None,
-                ssl_client_key_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-                topology: None,
-                sentinel_master_name: None,
-                additional_nodes: None,
-            },
-            DbKind::DynamoDB => DbConfig::DynamoDB {
-                region: get_string(values, "region", "us-east-1"),
-                profile: get_optional_string(values, "profile"),
-                endpoint: get_optional_string(values, "endpoint"),
-                table: get_optional_string(values, "table"),
-            },
-            DbKind::CloudWatchLogs => DbConfig::CloudWatchLogs {
-                region: get_string(values, "region", "us-east-1"),
-                profile: get_optional_string(values, "profile"),
-                endpoint: get_optional_string(values, "endpoint"),
-            },
-            DbKind::InfluxDB => DbConfig::InfluxDB {
-                version: dbflux_core::InfluxVersion::V2,
-                url: get_string(values, "url", "http://localhost:8086"),
-                org: get_optional_string(values, "org"),
-                default_bucket: get_optional_string(values, "default_bucket")
-                    .or_else(|| get_optional_string(values, "bucket_or_database")),
-                retention_policy: get_optional_string(values, "retention_policy"),
-                user: get_optional_string(values, "user"),
-                request_timeout_seconds: None,
-            },
-            DbKind::SqlServer => DbConfig::SqlServer {
-                use_uri: false,
-                uri: None,
-                host: get_string(values, "host", "localhost"),
-                port: get_u16(values, "port", 1433),
-                user: get_string(values, "user", "sa"),
-                database: get_optional_string(values, "database"),
-                instance: get_optional_string(values, "instance"),
-                ssl_mode: Some("on".to_string()),
-                trust_server_certificate: true,
-                ssl_root_cert_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-            },
-            DbKind::Redshift => DbConfig::Redshift {
-                use_uri: false,
-                uri: None,
-                host: get_string(values, "host", "localhost"),
-                port: get_u16(values, "port", 5439),
-                user: get_string(values, "user", "awsuser"),
-                database: get_string(values, "database", "dev"),
-                ssl_mode: None,
-                ssl_root_cert_path: None,
-                ssl_client_cert_path: None,
-                ssl_client_key_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-            },
-            DbKind::S3 => DbConfig::S3 {
-                region: get_string(values, "region", "us-east-1"),
-                profile: get_optional_string(values, "profile"),
-                access_key_id: get_optional_string(values, "access_key_id"),
-                endpoint: get_optional_string(values, "endpoint"),
-                path_style: false,
-            },
-            DbKind::AwsSecrets => DbConfig::AwsSecrets {
-                region: get_string(values, "region", "us-east-1"),
-                profile: get_optional_string(values, "profile"),
-                access_key_id: get_optional_string(values, "access_key_id"),
-                endpoint: get_optional_string(values, "endpoint"),
-            },
-            DbKind::ClickHouse => DbConfig::ClickHouse {
-                url: get_string(values, "url", "http://localhost:8123"),
-                user: get_string(values, "user", "default"),
-                database: get_string(values, "database", "default"),
-                request_timeout_seconds: values
-                    .get("request_timeout_seconds")
-                    .and_then(|value| value.parse().ok()),
-            },
-            DbKind::Turso => DbConfig::Turso {
-                url: get_string(values, "url", ""),
-            },
-            DbKind::DuckDB => DbConfig::DuckDB {
-                path: get_string(values, "path", "").into(),
-                ducklake_catalog: None,
-                ducklake_data_path: None,
-                init_sql: None,
-            },
         };
 
         Ok(config)
@@ -682,156 +548,8 @@ impl DbDriver for FakeDriver {
                 values.insert("user".to_string(), user.clone());
                 values.insert("database".to_string(), database.clone());
             }
-            DbConfig::SQLite { path, .. } | DbConfig::DuckDB { path, .. } => {
+            DbConfig::SQLite { path, .. } => {
                 values.insert("path".to_string(), path.display().to_string());
-            }
-            DbConfig::MySQL {
-                host,
-                port,
-                user,
-                database,
-                ..
-            } => {
-                values.insert("host".to_string(), host.clone());
-                values.insert("port".to_string(), port.to_string());
-                values.insert("user".to_string(), user.clone());
-                values.insert("database".to_string(), database.clone().unwrap_or_default());
-            }
-            DbConfig::MongoDB {
-                host,
-                port,
-                user,
-                database,
-                auth_database,
-                ..
-            } => {
-                values.insert("host".to_string(), host.clone());
-                values.insert("port".to_string(), port.to_string());
-                values.insert("user".to_string(), user.clone().unwrap_or_default());
-                values.insert("database".to_string(), database.clone().unwrap_or_default());
-                values.insert(
-                    "auth_database".to_string(),
-                    auth_database.clone().unwrap_or_default(),
-                );
-            }
-            DbConfig::Redis {
-                host,
-                port,
-                user,
-                database,
-                ..
-            } => {
-                values.insert("host".to_string(), host.clone());
-                values.insert("port".to_string(), port.to_string());
-                values.insert("user".to_string(), user.clone().unwrap_or_default());
-                values.insert(
-                    "database".to_string(),
-                    database.map(|value| value.to_string()).unwrap_or_default(),
-                );
-            }
-            DbConfig::DynamoDB {
-                region,
-                profile,
-                endpoint,
-                table,
-            } => {
-                values.insert("region".to_string(), region.clone());
-                values.insert("profile".to_string(), profile.clone().unwrap_or_default());
-                values.insert("endpoint".to_string(), endpoint.clone().unwrap_or_default());
-                values.insert("table".to_string(), table.clone().unwrap_or_default());
-            }
-            DbConfig::CloudWatchLogs {
-                region,
-                profile,
-                endpoint,
-            } => {
-                values.insert("region".to_string(), region.clone());
-                values.insert("profile".to_string(), profile.clone().unwrap_or_default());
-                values.insert("endpoint".to_string(), endpoint.clone().unwrap_or_default());
-            }
-            DbConfig::InfluxDB {
-                url,
-                org,
-                default_bucket,
-                retention_policy,
-                ..
-            } => {
-                values.insert("url".to_string(), url.clone());
-                values.insert("org".to_string(), org.clone().unwrap_or_default());
-                values.insert(
-                    "default_bucket".to_string(),
-                    default_bucket.clone().unwrap_or_default(),
-                );
-                values.insert(
-                    "retention_policy".to_string(),
-                    retention_policy.clone().unwrap_or_default(),
-                );
-            }
-            DbConfig::SqlServer {
-                host,
-                port,
-                user,
-                database,
-                instance,
-                ..
-            } => {
-                values.insert("host".to_string(), host.clone());
-                values.insert("port".to_string(), port.to_string());
-                values.insert("user".to_string(), user.clone());
-                values.insert("database".to_string(), database.clone().unwrap_or_default());
-                values.insert("instance".to_string(), instance.clone().unwrap_or_default());
-            }
-            DbConfig::Redshift {
-                host,
-                port,
-                user,
-                database,
-                ..
-            } => {
-                values.insert("host".to_string(), host.clone());
-                values.insert("port".to_string(), port.to_string());
-                values.insert("user".to_string(), user.clone());
-                values.insert("database".to_string(), database.clone());
-            }
-            DbConfig::S3 {
-                region,
-                profile,
-                access_key_id,
-                endpoint,
-                ..
-            }
-            | DbConfig::AwsSecrets {
-                region,
-                profile,
-                access_key_id,
-                endpoint,
-            } => {
-                values.insert("region".to_string(), region.clone());
-                values.insert("profile".to_string(), profile.clone().unwrap_or_default());
-                values.insert(
-                    "access_key_id".to_string(),
-                    access_key_id.clone().unwrap_or_default(),
-                );
-                values.insert("endpoint".to_string(), endpoint.clone().unwrap_or_default());
-            }
-            DbConfig::ClickHouse {
-                url,
-                user,
-                database,
-                request_timeout_seconds,
-            } => {
-                values.insert("url".to_string(), url.clone());
-                values.insert("user".to_string(), user.clone());
-                values.insert("database".to_string(), database.clone());
-                values.insert(
-                    "request_timeout_seconds".to_string(),
-                    request_timeout_seconds
-                        .map(|timeout| timeout.to_string())
-                        .unwrap_or_default(),
-                );
-            }
-            DbConfig::Turso { url } => {
-                values.insert("url".to_string(), url.clone());
             }
             DbConfig::External { values: vals, .. } => {
                 values.extend(vals.clone());
@@ -866,48 +584,12 @@ impl DbDriver for FakeDriver {
 
         Ok(())
     }
-
-    fn with_region(&self, config: &DbConfig, region: &str) -> Option<DbConfig> {
-        if !self.state.region_switch_enabled.load(Ordering::Relaxed) {
-            return None;
-        }
-
-        let DbConfig::AwsSecrets {
-            profile,
-            access_key_id,
-            endpoint,
-            ..
-        } = config
-        else {
-            return None;
-        };
-
-        Some(DbConfig::AwsSecrets {
-            region: region.to_string(),
-            profile: profile.clone(),
-            access_key_id: access_key_id.clone(),
-            endpoint: endpoint.clone(),
-        })
-    }
 }
 
 fn active_database_from_profile(profile: &ConnectionProfile) -> Option<String> {
     match &profile.config {
         DbConfig::Postgres { database, .. } => Some(database.clone()),
-        DbConfig::SQLite { path, .. } | DbConfig::DuckDB { path, .. } => {
-            Some(path.display().to_string())
-        }
-        DbConfig::MySQL { database, .. } => database.clone(),
-        DbConfig::MongoDB { database, .. } => database.clone(),
-        DbConfig::Redis { database, .. } => database.map(|value| value.to_string()),
-        DbConfig::DynamoDB { table, .. } => table.clone(),
-        DbConfig::CloudWatchLogs { .. } => None,
-        DbConfig::InfluxDB { default_bucket, .. } => default_bucket.clone(),
-        DbConfig::SqlServer { database, .. } => database.clone(),
-        DbConfig::Redshift { database, .. } => Some(database.clone()),
-        DbConfig::S3 { .. } | DbConfig::AwsSecrets { .. } => None,
-        DbConfig::ClickHouse { database, .. } => Some(database.clone()),
-        DbConfig::Turso { .. } => None,
+        DbConfig::SQLite { path, .. } => Some(path.display().to_string()),
         DbConfig::External { values, .. } => values.get("database").cloned(),
     }
 }
@@ -916,45 +598,20 @@ fn metadata_for_kind(kind: DbKind) -> &'static DriverMetadata {
     match kind {
         DbKind::Postgres => &FAKE_POSTGRES_METADATA,
         DbKind::SQLite => &FAKE_SQLITE_METADATA,
-        DbKind::MySQL => &FAKE_MYSQL_METADATA,
-        DbKind::MariaDB => &FAKE_MARIADB_METADATA,
-        DbKind::MongoDB => &FAKE_MONGODB_METADATA,
-        DbKind::Redis => &FAKE_REDIS_METADATA,
-        DbKind::DynamoDB => &FAKE_DYNAMODB_METADATA,
-        DbKind::CloudWatchLogs => &FAKE_CLOUDWATCH_METADATA,
-        DbKind::InfluxDB => &FAKE_INFLUXDB_METADATA,
         // Tests treat SQL Server like a relational driver — reuse postgres metadata.
-        DbKind::SqlServer => &FAKE_POSTGRES_METADATA,
         // Redshift's read-only capability set differs meaningfully from
         // postgres (no write/DDL flags), so tests exercise the real driver
         // metadata instead of a hand-rolled fake.
-        DbKind::Redshift => &REDSHIFT_METADATA,
-        DbKind::S3 => &FAKE_S3_METADATA,
-        DbKind::AwsSecrets => &FAKE_AWS_SECRETS_METADATA,
-        DbKind::ClickHouse => &FAKE_CLICKHOUSE_METADATA,
-        DbKind::Turso => &FAKE_TURSO_METADATA,
         // DuckDB is an embedded SQL engine; the SQLite fake covers it.
-        DbKind::DuckDB => &FAKE_SQLITE_METADATA,
     }
 }
 
 fn form_for_kind(kind: DbKind) -> &'static DriverFormDef {
     match kind {
         DbKind::Postgres => &POSTGRES_FORM,
-        DbKind::SQLite | DbKind::DuckDB => &SQLITE_FORM,
-        DbKind::MySQL | DbKind::MariaDB => &MYSQL_FORM,
-        DbKind::MongoDB => &MONGODB_FORM,
-        DbKind::Redis => &REDIS_FORM,
-        DbKind::DynamoDB => &DYNAMODB_FORM,
-        DbKind::CloudWatchLogs => &CLOUDWATCH_FORM,
-        DbKind::InfluxDB => &INFLUXDB_FORM,
-        DbKind::SqlServer => &SQLSERVER_FORM,
-        DbKind::Redshift => &REDSHIFT_FORM,
+        DbKind::SQLite => &SQLITE_FORM,
         // The AWS secrets driver asks for the same region, profile and
         // static-credential fields as S3.
-        DbKind::S3 | DbKind::AwsSecrets => &S3_FORM,
-        DbKind::ClickHouse => &CLICKHOUSE_FORM,
-        DbKind::Turso => &TURSO_FORM,
     }
 }
 
@@ -967,27 +624,11 @@ fn get_string(values: &FormValues, key: &str, default: &str) -> String {
         .to_string()
 }
 
-fn get_optional_string(values: &FormValues, key: &str) -> Option<String> {
-    values
-        .get(key)
-        .map(|value| value.trim())
-        .filter(|value| !value.is_empty())
-        .map(std::string::ToString::to_string)
-}
-
 fn get_u16(values: &FormValues, key: &str, default: u16) -> u16 {
     values
         .get(key)
         .and_then(|value| value.trim().parse::<u16>().ok())
         .unwrap_or(default)
-}
-
-fn get_u32_opt(values: &FormValues, key: &str) -> Option<u32> {
-    values
-        .get(key)
-        .map(|value| value.trim())
-        .filter(|value| !value.is_empty())
-        .and_then(|value| value.parse::<u32>().ok())
 }
 
 fn rwlock_read<T>(lock: &RwLock<T>) -> RwLockReadGuard<'_, T> {

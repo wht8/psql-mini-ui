@@ -1370,44 +1370,6 @@ fn the_registry_reaches_the_edit_controls_from_the_keyboard() {
     );
 }
 
-#[test]
-fn the_editing_strings_resolve_in_every_locale() {
-    for key in [
-        "document.delimited.unsaved_summary",
-        "document.delimited.action.save",
-        "document.delimited.action.saving",
-        "document.delimited.action.discard",
-        "document.delimited.action.insert_above",
-        "document.delimited.error.save_failed",
-        "document.file.error.source_changed",
-        "document.delimited.error.next_page_required",
-        "document.delimited.error.full_load_required",
-        "document.delimited.error.saved_version_unknown",
-        "document.delimited.error.reopen_failed",
-        "document.delimited.error.unsaved_changes_block_reread",
-        "document.delimited.error.save_while_rereading",
-        "document.delimited.error.add_row_failed",
-        "document.delimited.error.no_columns",
-        "document.delimited.action.reload",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-
-        assert!(!english.is_empty());
-        assert_ne!(english, format!("en.{key}"));
-
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let translated = dbflux_i18n::t!(key, locale = locale);
-
-            assert_ne!(
-                translated,
-                format!("{locale}.{key}"),
-                "{locale} lacks {key}"
-            );
-            assert_ne!(translated, english, "{locale} copies English for {key}");
-        }
-    }
-}
-
 // -- Correction pass ----------------------------------------------------------
 
 /// The confirmed sequence: an edit and its undo leave the file clean, an

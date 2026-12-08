@@ -220,8 +220,6 @@ pub(in crate::schema_viz::edit) fn harness_on(
                 Some("main".to_owned()),
                 SchemaVizMode::Global,
                 app_state,
-                #[cfg(feature = "telemetry")]
-                None,
                 window,
                 cx,
             )

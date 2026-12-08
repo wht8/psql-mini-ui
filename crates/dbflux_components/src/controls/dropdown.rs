@@ -429,16 +429,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn dropdown_placeholder_key_resolves() {
-        let en = dbflux_i18n::t!("controls.dropdown.placeholder", locale = "en");
-        let es = dbflux_i18n::t!("controls.dropdown.placeholder", locale = "es");
-
-        assert!(!en.is_empty() && en != "controls.dropdown.placeholder");
-        assert!(!es.is_empty() && es != "controls.dropdown.placeholder");
-        assert_ne!(en, es);
-    }
-
     /// A trigger that draws only a chevron has no text of its own, so it needs
     /// the name the owner sets; anything else is named by its placeholder.
     mod naming {

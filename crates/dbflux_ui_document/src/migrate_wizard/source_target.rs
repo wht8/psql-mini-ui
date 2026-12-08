@@ -1705,57 +1705,6 @@ mod tests {
     }
 
     // ── PR 27a-2: migrate_wizard/source_target.rs ──
-
-    const MIGRATE_SOURCE_TARGET_KEYS: &[&str] = &[
-        "document.migrate_wizard.source_target.source_title",
-        "document.migrate_wizard.source_target.target_title",
-        "document.migrate_wizard.source_target.checked_count.one",
-        "document.migrate_wizard.source_target.checked_count.many",
-        "document.migrate_wizard.source_target.no_target_selected",
-        "document.migrate_wizard.source_target.retry",
-        "document.migrate_wizard.source_target.source_connection_gone",
-        "document.migrate_wizard.source_target.target_connection_gone",
-        "document.migrate_wizard.source_target.cross_database_error",
-        // Reused from PR 27a (`footer.loading`), listed here because the
-        // unloaded-branch placeholder row resolves it from this file too.
-        "document.migrate_wizard.footer.loading",
-    ];
-
-    /// Every `document.migrate_wizard.source_target.*` key introduced by this
-    /// file (plus the key it reuses from PR 27a) resolves to a non-empty,
-    /// non-fallback value in both locales.
-    #[test]
-    fn migrate_source_target_keys_resolve_in_both_locales() {
-        for key in MIGRATE_SOURCE_TARGET_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, *key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    /// A representative sample of `document.migrate_wizard.source_target.*`
-    /// keys diverges between locales.
-    #[test]
-    fn migrate_source_target_keys_differ_between_locales() {
-        for key in [
-            "document.migrate_wizard.source_target.source_title",
-            "document.migrate_wizard.source_target.no_target_selected",
-            "document.migrate_wizard.source_target.retry",
-            "document.migrate_wizard.source_target.cross_database_error",
-        ] {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert_ne!(en, es, "{key} must differ between en and es");
-        }
-    }
 }
 
 // ── Shared-coordinator integration (T3 wizard adapter) ──

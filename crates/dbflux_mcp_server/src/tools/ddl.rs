@@ -737,11 +737,7 @@ async fn lookup_postgres_custom_type_kind(
         },
     )
     .await
-    .and_then(|result| {
-        #[cfg(feature = "telemetry")]
-        observe_query_result(&result);
-        parse_custom_type_kind_result(&result)
-    })
+    .and_then(|result| parse_custom_type_kind_result(&result))
 }
 
 fn validate_column_types(
@@ -1457,8 +1453,6 @@ impl DbFluxServer {
                     .execute(&request)
                     .map_err(|e| format!("Create table error: {}", e))
                     .map(|result| {
-                        #[cfg(feature = "telemetry")]
-                        observe_query_result(&result);
                         drop(result);
                     })
             },
@@ -1542,19 +1536,12 @@ impl DbFluxServer {
             connection
                 .execute(&QueryRequest::new("BEGIN"))
                 .inspect(|result| {
-                    #[cfg(feature = "telemetry")]
-                    observe_query_result(result);
-                    #[cfg(not(feature = "telemetry"))]
                     let _result = result;
                 })
                 .map_err(|error| format!("BEGIN failed: {error}"))?;
 
             for (operation_index, statement) in transactional_statements {
                 let outcome = connection.execute(&QueryRequest::new(statement));
-                #[cfg(feature = "telemetry")]
-                if let Ok(result) = &outcome {
-                    observe_query_result(result);
-                }
                 if let Err(execution_error) = outcome {
                     #[expect(
                         clippy::indexing_slicing,
@@ -1577,9 +1564,6 @@ impl DbFluxServer {
 
             if let Err(commit_error) = connection.execute(&QueryRequest::new("COMMIT"))
                 .inspect(|result| {
-                    #[cfg(feature = "telemetry")]
-                    observe_query_result(result);
-                    #[cfg(not(feature = "telemetry"))]
                     let _result = result;
                 })
             {
@@ -1678,8 +1662,6 @@ impl DbFluxServer {
                     move |c| {
                         c.execute(&request)
                             .map(|result| {
-                                #[cfg(feature = "telemetry")]
-                                observe_query_result(&result);
                                 drop(result);
                             })
                             .map_err(|e| format!("ALTER TABLE error: {}", e))
@@ -1818,8 +1800,6 @@ impl DbFluxServer {
                     .execute(&request)
                     .map_err(|e| format!("Create index error: {}", e))
                     .map(|result| {
-                        #[cfg(feature = "telemetry")]
-                        observe_query_result(&result);
                         drop(result);
                     })
             },
@@ -1864,8 +1844,6 @@ impl DbFluxServer {
                     .execute(&request)
                     .map_err(|e| format!("Drop index error: {}", e))
                     .map(|result| {
-                        #[cfg(feature = "telemetry")]
-                        observe_query_result(&result);
                         drop(result);
                     })
             },
@@ -1939,8 +1917,6 @@ impl DbFluxServer {
                     .execute(&query_request)
                     .map_err(|e| format!("Create type error: {}", e))
                     .map(|result| {
-                        #[cfg(feature = "telemetry")]
-                        observe_query_result(&result);
                         drop(result);
                     })
             },
@@ -3100,67 +3076,6 @@ mod alter_table_integration_tests {
             "should have aborted at op index 1 (second op)"
         );
         assert_eq!(value["altered"], false);
-
-        #[cfg(feature = "telemetry")]
-        {
-            use crate::{
-                governance::tests::{create_test_state, with_usage_owner},
-                telemetry_usage::scope_call,
-            };
-            let state = create_test_state();
-            let mut policy = dbflux_mcp::builtin_policies()
-                .into_iter()
-                .find(|policy| policy.id == "builtin/admin")
-                .expect("admin policy");
-            policy.allowed_classes.append(&mut policy.approval_classes);
-            state
-                .runtime
-                .write()
-                .await
-                .upsert_policy_mut(policy)
-                .expect("explicit allow without approval");
-            let (values, finishes, counts, leases) =
-                with_usage_owner(state, |middleware| async move {
-                    let mut values = Vec::new();
-                    for (fail_second, semantic_failure) in
-                        [(true, false), (false, true), (false, false)]
-                    {
-                        let connection: Arc<dyn Connection> = Arc::new(FakeNonAtomicConnection {
-                            call_count: std::sync::atomic::AtomicUsize::new(0),
-                            fail_second,
-                            semantic_failure,
-                        });
-                        let result = scope_call(middleware.authorize_and_execute(
-                            "alter_table",
-                            None,
-                            dbflux_policy::ExecutionClassification::AdminSafe,
-                            || async {
-                                let (value, _sql) = DbFluxServer::run_alter_non_atomic(
-                                    connection, &ops, "test_tbl",
-                                )
-                                .await
-                                .map_err(|error| rmcp::ErrorData::internal_error(error, None))?;
-                                values.push(value.clone());
-                                Ok(CallToolResult::success(vec![to_json_content(&value)?]))
-                            },
-                        ))
-                        .await
-                        .expect("unchanged successful tool result");
-                        assert_eq!(result.is_error, Some(false));
-                    }
-                    values
-                })
-                .await;
-            assert_eq!(values[0]["altered"], false);
-            assert_eq!(
-                values[1]["altered"], true,
-                "semantic failure does not change public result"
-            );
-            assert_eq!(values[2]["altered"], true);
-            assert_eq!(finishes, [false, false, true]);
-            assert_eq!(counts, [0, 0, 0, 0, 1, 0]);
-            assert_eq!(leases, 0);
-        }
     }
 }
 

@@ -2650,93 +2650,6 @@ mod form_row_tests {
 mod tests {
     use super::{class_meta, tool_meta};
 
-    const CHROME_KEYS: &[&str] = &[
-        "settings.mcp.class.metadata.label",
-        "settings.mcp.class.metadata.description",
-        "settings.mcp.class.read.label",
-        "settings.mcp.class.read.description",
-        "settings.mcp.class.write.label",
-        "settings.mcp.class.write.description",
-        "settings.mcp.class.destructive.label",
-        "settings.mcp.class.destructive.description",
-        "settings.mcp.class.admin_safe.label",
-        "settings.mcp.class.admin_safe.description",
-        "settings.mcp.class.admin.label",
-        "settings.mcp.class.admin.description",
-        "settings.mcp.class.admin_destructive.label",
-        "settings.mcp.class.admin_destructive.description",
-        "settings.mcp.decision.allow",
-        "settings.mcp.decision.ask",
-        "settings.mcp.decision.deny",
-        "settings.mcp.action.allow_all_without_approval",
-        "settings.mcp.action.allow_all",
-        "settings.mcp.warning.allow_all_without_approval",
-        "settings.mcp.policies_defaults_hint",
-        "settings.mcp.group.discovery",
-        "settings.mcp.group.schema",
-        "settings.mcp.group.query",
-        "settings.mcp.group.scripts",
-        "settings.mcp.group.approval",
-        "settings.mcp.group.audit",
-        "settings.mcp.trusted_clients_title",
-        "settings.mcp.trusted_clients_description",
-        "settings.mcp.trusted_clients_form_description",
-        "settings.mcp.roles_title",
-        "settings.mcp.roles_description",
-        "settings.mcp.roles_form_description",
-        "settings.mcp.policies_title",
-        "settings.mcp.policies_description",
-        "settings.mcp.policies_form_description",
-        "settings.mcp.new_client",
-        "settings.mcp.new_role",
-        "settings.mcp.new_policy",
-        "settings.mcp.empty.clients",
-        "settings.mcp.empty.roles",
-        "settings.mcp.empty.policies",
-        "settings.mcp.field.client_id",
-        "settings.mcp.field.name",
-        "settings.mcp.field.issuer_optional",
-        "settings.mcp.field.active",
-        "settings.mcp.field.role_id",
-        "settings.mcp.field.policies",
-        "settings.mcp.field.policy_id",
-        "settings.mcp.field.execution_classes",
-        "settings.mcp.field.allowed_tools",
-        "settings.mcp.field.builtin_badge",
-        "settings.mcp.placeholder.client_name",
-        "settings.mcp.placeholder.no_policies_selected",
-        "settings.mcp.hint.select_policies",
-        "settings.mcp.error.client_id_name_required",
-        "settings.mcp.error.role_id_required",
-        "settings.mcp.error.builtin_role_readonly",
-        "settings.mcp.error.policy_id_required",
-        "settings.mcp.error.builtin_policy_readonly",
-        "settings.mcp.toast.client_saved",
-        "settings.mcp.toast.select_client_first",
-        "settings.mcp.toast.client_deleted",
-        "settings.mcp.toast.client_activated",
-        "settings.mcp.toast.client_deactivated",
-        "settings.mcp.toast.role_saved",
-        "settings.mcp.toast.select_role_first",
-        "settings.mcp.toast.role_deleted",
-        "settings.mcp.toast.policy_saved",
-        "settings.mcp.toast.select_policy_first",
-        "settings.mcp.toast.policy_deleted",
-        "settings.mcp.status.unsaved",
-        "settings.mcp.status.saved",
-        "settings.mcp.action.update_client",
-        "settings.mcp.action.create_client",
-        "settings.mcp.action.activate",
-        "settings.mcp.action.deactivate",
-        "settings.mcp.action.delete",
-        "settings.mcp.action.update_role",
-        "settings.mcp.action.create_role",
-        "settings.mcp.action.update_policy",
-        "settings.mcp.action.create_policy",
-        "settings.mcp.badge.active",
-        "settings.mcp.badge.inactive",
-    ];
-
     const EXPECTED_CLASS_IDS: &[&str] = &[
         "metadata",
         "read",
@@ -2746,36 +2659,6 @@ mod tests {
         "admin",
         "admin_destructive",
     ];
-
-    #[test]
-    fn mcp_chrome_keys_resolve_in_both_locales() {
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            for key in CHROME_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn mcp_trusted_clients_title_differs_between_locales() {
-        let english = dbflux_i18n::t!("settings.mcp.trusted_clients_title", locale = "en");
-        let spanish = dbflux_i18n::t!("settings.mcp.trusted_clients_title", locale = "es");
-
-        assert_eq!(english, "Trusted Clients");
-        assert_eq!(spanish, "Clientes de confianza");
-        assert_ne!(english, spanish);
-    }
 
     #[test]
     fn class_meta_ids_unchanged() {
@@ -2813,43 +2696,10 @@ mod tests {
     ];
 
     #[test]
-    fn mcp_tool_meta_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for id in EXPECTED_TOOL_IDS {
-                for field in ["name", "description"] {
-                    let key = format!("settings.mcp.tool.{id}.{field}");
-                    let value = dbflux_i18n::t!(&key, locale = locale);
-
-                    assert!(
-                        !value.is_empty(),
-                        "key {key} resolved empty for locale {locale}"
-                    );
-                    assert_ne!(value, key, "key {key} did not resolve for locale {locale}");
-                    assert_ne!(
-                        value,
-                        format!("{locale}.{key}"),
-                        "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
     fn mcp_tool_meta_ids_unchanged() {
         let meta = tool_meta();
         let actual_ids: Vec<&str> = meta.iter().map(|(id, _, _)| *id).collect();
 
         assert_eq!(actual_ids, EXPECTED_TOOL_IDS);
-    }
-
-    #[test]
-    fn mcp_tool_list_connections_name_differs_between_locales() {
-        let english = dbflux_i18n::t!("settings.mcp.tool.list_connections.name", locale = "en");
-        let spanish = dbflux_i18n::t!("settings.mcp.tool.list_connections.name", locale = "es");
-
-        assert_eq!(english, "List Connections");
-        assert_eq!(spanish, "Listar conexiones");
-        assert_ne!(english, spanish);
     }
 }

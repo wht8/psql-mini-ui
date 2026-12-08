@@ -246,11 +246,6 @@ impl GeneralSection {
         };
 
         match self.gen_current_row() {
-            Some(GeneralFormRow::Theme) => {
-                let next = stepped(Self::theme_index(self.gen_settings.theme), 3);
-                self.gen_settings.theme = Self::theme_for_index(next);
-                true
-            }
             Some(GeneralFormRow::Style) => {
                 let next = stepped(Self::style_index(self.gen_settings.style), 2);
                 self.gen_settings.style = Self::style_for_index(next);
@@ -282,11 +277,6 @@ impl GeneralSection {
         cx: &mut Context<Self>,
     ) {
         match self.gen_current_row() {
-            Some(GeneralFormRow::Theme) => {
-                let next = (Self::theme_index(self.gen_settings.theme) + 1) % 3;
-                self.gen_settings.theme = Self::theme_for_index(next);
-                cx.notify();
-            }
             Some(GeneralFormRow::Style) => {
                 let next = (Self::style_index(self.gen_settings.style) + 1) % 2;
                 self.gen_settings.style = Self::style_for_index(next);
@@ -297,11 +287,6 @@ impl GeneralSection {
                     (Self::scrollbar_visibility_index(self.gen_settings.scrollbar_visibility) + 1)
                         % 3;
                 self.gen_settings.scrollbar_visibility = Self::scrollbar_visibility_for_index(next);
-                cx.notify();
-            }
-            Some(GeneralFormRow::Language) => {
-                self.dropdown_language
-                    .update(cx, |dropdown, cx| dropdown.toggle_open(cx));
                 cx.notify();
             }
             Some(GeneralFormRow::VimMode) => {
@@ -393,7 +378,6 @@ impl GeneralSection {
             Some(GeneralFormRow::UiFontFamily)
             | Some(GeneralFormRow::EditorFontFamily)
             | Some(GeneralFormRow::GridFontFamily)
-            | Some(GeneralFormRow::AccentDark)
             | Some(GeneralFormRow::AccentLight)
             | Some(GeneralFormRow::UiFontSize)
             | Some(GeneralFormRow::EditorFontSize)
@@ -428,10 +412,6 @@ impl GeneralSection {
             }
             Some(GeneralFormRow::GridFontFamily) => {
                 self.select_grid_font_family
-                    .update(cx, |state, cx| state.focus(window, cx));
-            }
-            Some(GeneralFormRow::AccentDark) => {
-                self.input_accent_dark
                     .update(cx, |state, cx| state.focus(window, cx));
             }
             Some(GeneralFormRow::AccentLight) => {
@@ -520,7 +500,6 @@ impl GeneralSection {
 
     fn current_dropdown(&self) -> Option<&Entity<Dropdown>> {
         match self.gen_current_row() {
-            Some(GeneralFormRow::Language) => Some(&self.dropdown_language),
             Some(GeneralFormRow::DefaultRefreshPolicy) => Some(&self.dropdown_refresh_policy),
             Some(GeneralFormRow::VimLeader) => Some(&self.dropdown_vim_leader),
             Some(GeneralFormRow::ToastTimeout) => Some(&self.dropdown_toast_timeout),
@@ -1512,7 +1491,6 @@ impl GeneralSection {
     /// Stable element id for inputs that UI automation addresses by name.
     pub(super) fn input_element_id(row: GeneralFormRow) -> &'static str {
         match row {
-            GeneralFormRow::AccentDark => "general-accent-dark",
             GeneralFormRow::AccentLight => "general-accent-light",
             GeneralFormRow::UiFontSize => "general-ui-font-size",
             GeneralFormRow::EditorFontSize => "general-editor-font-size",

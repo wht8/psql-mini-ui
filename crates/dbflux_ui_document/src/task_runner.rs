@@ -51,12 +51,6 @@ pub(crate) mod fixture_worker {
 
     static DEFERRED_WAKERS: Mutex<Vec<Waker>> = Mutex::new(Vec::new());
 
-    /// Marks the calling thread as a test worker that must not wake executors.
-    #[cfg(feature = "telemetry")]
-    pub(crate) fn mark_current_thread() {
-        FIXTURE_WORKER.with(|flag| flag.set(true));
-    }
-
     pub(super) fn is_current_thread() -> bool {
         FIXTURE_WORKER.with(Cell::get)
     }
@@ -66,16 +60,6 @@ pub(crate) mod fixture_worker {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(waker);
-    }
-
-    /// Wakers the test thread has to wake on behalf of its workers.
-    #[cfg(feature = "telemetry")]
-    pub(crate) fn take_deferred() -> Vec<Waker> {
-        std::mem::take(
-            &mut *DEFERRED_WAKERS
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner),
-        )
     }
 }
 

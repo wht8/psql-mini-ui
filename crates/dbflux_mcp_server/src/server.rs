@@ -1767,17 +1767,10 @@ impl DbFluxServer {
         F: FnOnce(Arc<dyn Connection>, Dispatch) -> SessionStep<T> + Send + 'static,
         T: Send + 'static,
     {
-        #[cfg(feature = "telemetry")]
-        let evidence = crate::telemetry_usage::OPERATION
-            .try_with(Clone::clone)
-            .ok()
-            .flatten();
         let root = connection.clone();
         let target = CancelTarget::shared(connection);
         let worker = {
             let target = target.clone();
-            #[cfg(feature = "telemetry")]
-            let evidence = evidence.clone();
             move |dispatch: Dispatch| {
                 // The blocking thread does not inherit this task's locals, so the
                 // call's telemetry is carried into the worker explicitly.
@@ -1805,9 +1798,6 @@ impl DbFluxServer {
                         }
                     }
                 };
-                #[cfg(feature = "telemetry")]
-                return crate::telemetry_usage::OPERATION.sync_scope(evidence, run_on_session);
-                #[cfg(not(feature = "telemetry"))]
                 run_on_session()
             }
         };
@@ -2245,8 +2235,6 @@ impl ServerHandler for DbFluxServer {
 
         let call = crate::governance::TOOL_CALL_ARGUMENTS
             .scope(arguments, execution.scope(self.tool_router.call(tool_call)));
-        #[cfg(feature = "telemetry")]
-        let call = crate::telemetry_usage::scope_call(call);
         call.await
     }
 
@@ -3756,39 +3744,6 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn connect_falls_back_to_the_listed_current_database() {
-        let driver =
-            FakeDriver::new(DbKind::MySQL).with_schema(relational_schema_with_databases(&[
-                ("information_schema", false),
-                ("app", true),
-            ]));
-        let profile = ConnectionProfile::new("test-mysql", DbConfig::default_mysql());
-        assert_eq!(
-            profile.config.database(),
-            None,
-            "the profile must name no database for the fallback to be exercised"
-        );
-
-        let connection_id = profile.id.to_string();
-        let state = test_state_with_driver(&profile.driver_id(), Arc::new(driver), profile);
-
-        let connection = DbFluxServer::get_or_connect(state.clone(), &connection_id)
-            .await
-            .expect("connect should succeed");
-        assert_eq!(connection.active_database(), None);
-
-        let response = DbFluxServer::connect_impl(state, &connection_id)
-            .await
-            .expect("connect should succeed");
-
-        assert_eq!(response["current_database"], serde_json::json!("app"));
-        assert_eq!(
-            response["databases"],
-            serde_json::json!(["information_schema", "app"])
-        );
-    }
-
     fn relational_schema_with_table_and_view() -> dbflux_core::SchemaSnapshot {
         let mut snapshot =
             dbflux_test_support::fixtures::relational_schema_with_table("app", "public", "users");
@@ -3844,75 +3799,5 @@ mod tests {
             response,
             serde_json::json!({ "tables": ["users", "active_users"] })
         );
-    }
-
-    fn key_value_schema_with_keyspaces() -> dbflux_core::SchemaSnapshot {
-        let keyspace = |db_index, key_count| dbflux_core::KeySpaceInfo {
-            db_index,
-            key_count,
-            memory_bytes: None,
-            avg_ttl_seconds: None,
-        };
-
-        dbflux_core::SchemaSnapshot::key_value(dbflux_core::KeyValueSchema {
-            keyspaces: vec![keyspace(0, Some(12)), keyspace(3, None)],
-            current_keyspace: Some(0),
-        })
-    }
-
-    #[tokio::test]
-    async fn list_tables_returns_one_object_per_keyspace_by_default() {
-        let driver = FakeDriver::new(DbKind::Redis).with_schema(key_value_schema_with_keyspaces());
-        let profile = ConnectionProfile::new("test-redis", DbConfig::default_redis());
-        let connection_id = profile.id.to_string();
-        let state = test_state_with_driver(&profile.driver_id(), Arc::new(driver), profile);
-
-        let response = DbFluxServer::list_tables_impl(state, &connection_id, None, None, false)
-            .await
-            .expect("list_tables should succeed");
-
-        assert_eq!(
-            response,
-            serde_json::json!({
-                "tables": [
-                    { "db_index": 0, "key_count": 12, "kind": "Keyspace" },
-                    { "db_index": 3, "key_count": null, "kind": "Keyspace" },
-                ]
-            })
-        );
-    }
-
-    #[tokio::test]
-    async fn list_tables_names_only_names_keyspaces_like_the_rest_of_the_app() {
-        let driver = FakeDriver::new(DbKind::Redis).with_schema(key_value_schema_with_keyspaces());
-        let profile = ConnectionProfile::new("test-redis", DbConfig::default_redis());
-        let connection_id = profile.id.to_string();
-        let state = test_state_with_driver(&profile.driver_id(), Arc::new(driver), profile);
-
-        let response = DbFluxServer::list_tables_impl(state, &connection_id, None, None, true)
-            .await
-            .expect("list_tables should succeed");
-
-        assert_eq!(response, serde_json::json!({ "tables": ["db0", "db3"] }));
-    }
-
-    #[tokio::test]
-    async fn connect_omits_the_database_context_without_a_database_concept() {
-        let driver = FakeDriver::new(DbKind::DynamoDB);
-        let profile = ConnectionProfile::new("test-dynamodb", DbConfig::default_dynamodb());
-        let connection_id = profile.id.to_string();
-        let state = test_state_with_driver(&profile.driver_id(), Arc::new(driver), profile);
-
-        let response = DbFluxServer::connect_impl(state, &connection_id)
-            .await
-            .expect("connect should succeed");
-
-        let fields = response
-            .as_object()
-            .expect("connect should return a JSON object");
-
-        assert_eq!(response["success"], serde_json::json!(true));
-        assert!(!fields.contains_key("current_database"), "got {response}");
-        assert!(!fields.contains_key("databases"), "got {response}");
     }
 }

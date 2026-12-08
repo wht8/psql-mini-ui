@@ -15,20 +15,6 @@ use crate::values::ValueRef;
 pub enum DbKind {
     Postgres,
     SQLite,
-    MySQL,
-    MariaDB,
-    MongoDB,
-    Redis,
-    DynamoDB,
-    CloudWatchLogs,
-    InfluxDB,
-    SqlServer,
-    Redshift,
-    S3,
-    ClickHouse,
-    Turso,
-    DuckDB,
-    AwsSecrets,
 }
 
 impl DbKind {
@@ -36,35 +22,8 @@ impl DbKind {
         match self {
             DbKind::Postgres => "PostgreSQL",
             DbKind::SQLite => "SQLite",
-            DbKind::MySQL => "MySQL",
-            DbKind::MariaDB => "MariaDB",
-            DbKind::MongoDB => "MongoDB",
-            DbKind::Redis => "Redis",
-            DbKind::DynamoDB => "DynamoDB",
-            DbKind::CloudWatchLogs => "CloudWatch Logs",
-            DbKind::InfluxDB => "InfluxDB",
-            DbKind::SqlServer => "SQL Server",
-            DbKind::Redshift => "Amazon Redshift",
-            DbKind::S3 => "Amazon S3",
-            DbKind::ClickHouse => "ClickHouse",
-            DbKind::Turso => "TursoDB",
-            DbKind::DuckDB => "DuckDB",
-            DbKind::AwsSecrets => "AWS Secrets",
         }
     }
-}
-
-/// InfluxDB API version.
-///
-/// Determines the authentication scheme and query API endpoint used by the driver.
-/// V2 uses token-based auth and the Flux/InfluxQL v2 API; V1 uses username/password
-/// and the InfluxQL v1 API.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum InfluxVersion {
-    V1,
-    #[default]
-    V2,
 }
 
 /// Returns `true` when the given SSL mode id string requires a root CA certificate.
@@ -95,12 +54,6 @@ pub fn ssl_mode_id_is_cert_active(id: &str) -> bool {
 ///
 /// On load, legacy enum variant names are normalised to the canonical Postgres id strings
 /// so that subsequent saves write the new format.
-/// Serde helper for the legacy Redis `tls` field. Used as `skip_serializing_if` so new
-/// saves never include `tls: false` in the output.
-fn is_false(value: &bool) -> bool {
-    !*value
-}
-
 fn deserialize_ssl_mode_option<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -343,319 +296,6 @@ pub enum DbConfig {
         #[serde(default)]
         connection_id: Option<String>,
     },
-    MySQL {
-        #[serde(default)]
-        use_uri: bool,
-        #[serde(default)]
-        uri: Option<String>,
-        host: String,
-        port: u16,
-        user: String,
-        database: Option<String>,
-        /// SSL mode using the MySQL native ssl-mode identifier (e.g. `"PREFERRED"`, `"VERIFY_CA"`).
-        ///
-        /// Accepts both the new `Option<String>` format and legacy bare enum variant names
-        /// (`"Prefer"`, `"VerifyCa"`) written by older versions.
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "deserialize_ssl_mode_option"
-        )]
-        ssl_mode: Option<String>,
-        /// Path to the root CA certificate file for `VERIFY_CA` / `VERIFY_IDENTITY` modes.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_root_cert_path: Option<String>,
-        /// Path to the client certificate file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_cert_path: Option<String>,
-        /// Path to the client private key file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_key_path: Option<String>,
-        ssh_tunnel: Option<SshTunnelConfig>,
-        #[serde(default)]
-        ssh_tunnel_profile_id: Option<Uuid>,
-    },
-    MongoDB {
-        /// When true, use `uri` field directly. When false, construct URI from host/port.
-        #[serde(default)]
-        use_uri: bool,
-        /// Raw connection URI (used when use_uri=true).
-        #[serde(default)]
-        uri: Option<String>,
-        /// Host (used when use_uri=false).
-        host: String,
-        /// Port (used when use_uri=false).
-        port: u16,
-        user: Option<String>,
-        database: Option<String>,
-        /// Authentication database (defaults to "admin" if user is specified).
-        #[serde(default)]
-        auth_database: Option<String>,
-        /// SSL mode id: `"off"`, `"on"` (TLS without verification), or `"verify"` (TLS with cert verification).
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "deserialize_ssl_mode_option"
-        )]
-        ssl_mode: Option<String>,
-        /// Path to the root CA certificate file for `verify` mode.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_root_cert_path: Option<String>,
-        /// Path to the client certificate file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_cert_path: Option<String>,
-        /// Path to the client private key file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_key_path: Option<String>,
-        ssh_tunnel: Option<SshTunnelConfig>,
-        #[serde(default)]
-        ssh_tunnel_profile_id: Option<Uuid>,
-    },
-    Redis {
-        #[serde(default)]
-        use_uri: bool,
-        #[serde(default)]
-        uri: Option<String>,
-        host: String,
-        port: u16,
-        user: Option<String>,
-        /// Redis logical database index.
-        #[serde(default)]
-        database: Option<u32>,
-        /// Legacy TLS toggle from older versions. Read-only migration field: on load,
-        /// when `ssl_mode` is `None`, `tls=true` is interpreted as `"on"` and `tls=false`
-        /// as `"off"`. Never written by new saves (`skip_serializing_if`).
-        #[serde(default, skip_serializing_if = "is_false")]
-        tls: bool,
-        /// SSL mode id: `"off"`, `"on"` (TLS without verification), or `"verify"` (TLS with cert verification).
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "deserialize_ssl_mode_option"
-        )]
-        ssl_mode: Option<String>,
-        /// Path to the root CA certificate file for `verify` mode.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_root_cert_path: Option<String>,
-        /// Path to the client certificate file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_cert_path: Option<String>,
-        /// Path to the client private key file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_key_path: Option<String>,
-        ssh_tunnel: Option<SshTunnelConfig>,
-        #[serde(default)]
-        ssh_tunnel_profile_id: Option<Uuid>,
-        /// Explicit deployment topology: `"standalone"`, `"cluster"`, or `"sentinel"`.
-        /// Absent or empty means standalone-with-detection, the historical behavior
-        /// where the driver probes `ROLE` / `INFO cluster` at connect time.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        topology: Option<String>,
-        /// The Sentinel master/service name. Required when `topology` is `"sentinel"`.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        sentinel_master_name: Option<String>,
-        /// Comma-separated extra seed `host:port` pairs, beyond the primary
-        /// `host`/`port` above. Used as extra Cluster seed nodes when `topology` is
-        /// `"cluster"`, or as extra Sentinel nodes when `topology` is `"sentinel"`.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        additional_nodes: Option<String>,
-    },
-    DynamoDB {
-        region: String,
-        #[serde(default)]
-        profile: Option<String>,
-        #[serde(default)]
-        endpoint: Option<String>,
-        #[serde(default)]
-        table: Option<String>,
-    },
-    CloudWatchLogs {
-        region: String,
-        #[serde(default)]
-        profile: Option<String>,
-        #[serde(default)]
-        endpoint: Option<String>,
-    },
-    /// InfluxDB connection parameters.
-    ///
-    /// Supports both v1 (InfluxQL, user/password) and v2 (Flux/InfluxQL, token-based).
-    /// `org` and `token` are v2-only; `retention_policy` is v1-only.
-    ///
-    /// `default_bucket` is optional: when absent the user selects a bucket (v2) or
-    /// database (v1) per-query from the source-context dropdown. When set it is
-    /// pre-selected in the editor but can always be overridden at query time.
-    InfluxDB {
-        version: InfluxVersion,
-        /// HTTP endpoint, e.g. "http://localhost:8086".
-        url: String,
-        /// Organization name (v2 only; ignored for v1).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        org: Option<String>,
-        /// Default bucket (v2) or database (v1) to pre-select in the query editor.
-        ///
-        /// This is optional: leaving it unset allows the token/credentials to access
-        /// all buckets/databases and lets the user choose per-query from the dropdown.
-        ///
-        /// The `bucket_or_database` alias preserves backwards-compatibility with
-        /// profiles serialized before this field was made optional.
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            alias = "bucket_or_database"
-        )]
-        default_bucket: Option<String>,
-        /// Retention policy name (v1 only; ignored for v2).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        retention_policy: Option<String>,
-        /// Username for HTTP Basic auth (v1 only; ignored for v2 which uses token).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        user: Option<String>,
-        /// Request timeout override in seconds (both versions).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        request_timeout_seconds: Option<u64>,
-    },
-    SqlServer {
-        #[serde(default)]
-        use_uri: bool,
-        #[serde(default)]
-        uri: Option<String>,
-        host: String,
-        port: u16,
-        user: String,
-        #[serde(default)]
-        database: Option<String>,
-        /// Optional named SQL Server instance (e.g. `"SQLEXPRESS"`).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        instance: Option<String>,
-        /// SQL Server encryption mode id: `"off"`, `"on"`, or `"required"`.
-        ///
-        /// Maps to tiberius `EncryptionLevel::Off`, `EncryptionLevel::On`, and
-        /// `EncryptionLevel::Required`.
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "deserialize_ssl_mode_option"
-        )]
-        ssl_mode: Option<String>,
-        /// When true, the server certificate is accepted without validation
-        /// (equivalent to SqlServer's `TrustServerCertificate=true`).
-        #[serde(default)]
-        trust_server_certificate: bool,
-        /// Path to a root CA certificate (PEM/DER) for certificate validation.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_root_cert_path: Option<String>,
-        ssh_tunnel: Option<SshTunnelConfig>,
-        #[serde(default)]
-        ssh_tunnel_profile_id: Option<Uuid>,
-    },
-    /// Amazon Redshift, wire-compatible with PostgreSQL.
-    Redshift {
-        #[serde(default)]
-        use_uri: bool,
-        #[serde(default)]
-        uri: Option<String>,
-        host: String,
-        port: u16,
-        user: String,
-        database: String,
-        /// SSL mode using the Postgres native sslmode identifier (e.g. `"prefer"`, `"verify-ca"`).
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "deserialize_ssl_mode_option"
-        )]
-        ssl_mode: Option<String>,
-        /// Path to the root CA certificate file for `verify-ca` / `verify-full` modes.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_root_cert_path: Option<String>,
-        /// Path to the client certificate file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_cert_path: Option<String>,
-        /// Path to the client private key file for mutual TLS.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ssl_client_key_path: Option<String>,
-        ssh_tunnel: Option<SshTunnelConfig>,
-        #[serde(default)]
-        ssh_tunnel_profile_id: Option<Uuid>,
-    },
-    /// AWS S3 or an S3-compatible object-storage endpoint (Cloudflare R2, MinIO).
-    ///
-    /// Auth is either an AWS profile/SSO `AuthProfileRef` (`profile`) or static
-    /// credentials (`access_key_id` + the connection's existing keyring-backed
-    /// secret, resolved the same way a Postgres/MySQL password is — no new
-    /// secret-storage mechanism). When both are set, `profile` takes
-    /// precedence, mirroring the AWS SDK's own credential-provider ordering.
-    S3 {
-        /// AWS region, required by the SDK even against S3-compatible
-        /// endpoints that otherwise ignore it.
-        region: String,
-        /// Profile/SSO auth-profile reference (a profile UUID as a string),
-        /// bound to the `profile` `DRIVER_FORM` field declared as
-        /// `FormFieldKind::AuthProfileRef`.
-        #[serde(default)]
-        profile: Option<String>,
-        /// Static AWS access key id. Not sensitive on its own — stored in
-        /// cleartext like `user` on other drivers.
-        #[serde(default)]
-        access_key_id: Option<String>,
-        /// Custom endpoint URL for S3-compatible services. `None` uses the
-        /// AWS SDK's default S3 endpoint resolution.
-        #[serde(default)]
-        endpoint: Option<String>,
-        /// Force path-style addressing (`endpoint/bucket/key`) instead of
-        /// virtual-hosted-style (`bucket.endpoint/key`). Required by most
-        /// S3-compatible endpoints (MinIO) and some Cloudflare R2 setups.
-        #[serde(default)]
-        path_style: bool,
-    },
-    ClickHouse {
-        url: String,
-        user: String,
-        database: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        request_timeout_seconds: Option<u64>,
-    },
-    /// Remote Turso endpoint; its auth token is only stored in the canonical keyring slot.
-    Turso { url: String },
-    /// Embedded DuckDB database, optionally with a DuckLake catalog attached.
-    DuckDB {
-        /// Database file; empty opens an in-memory database.
-        path: PathBuf,
-        /// DuckLake catalog attached on connect as `lake` and made the default
-        /// database, e.g. `metadata.ducklake` or `postgres:dbname=lake`.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ducklake_catalog: Option<String>,
-        /// Where DuckLake writes its Parquet files, e.g. `s3://bucket/lake/`.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ducklake_data_path: Option<String>,
-        /// SQL run after opening, before the DuckLake attach (extensions,
-        /// `CREATE SECRET ... (PROVIDER credential_chain)`, settings).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        init_sql: Option<String>,
-    },
-    /// AWS Secrets Manager and Systems Manager Parameter Store, browsed as
-    /// two secret stores of one connection.
-    ///
-    /// Auth follows `S3`: an AWS profile/SSO `AuthProfileRef` (`profile`) or
-    /// static credentials (`access_key_id` plus the connection's
-    /// keyring-backed secret). When both are set, `profile` takes precedence.
-    AwsSecrets {
-        /// AWS region both services are reached in.
-        region: String,
-        /// Profile/SSO auth-profile reference (a profile UUID as a string),
-        /// bound to the `profile` `DRIVER_FORM` field declared as
-        /// `FormFieldKind::AuthProfileRef`.
-        #[serde(default)]
-        profile: Option<String>,
-        /// Static AWS access key id, stored in cleartext like `user` on
-        /// other drivers.
-        #[serde(default)]
-        access_key_id: Option<String>,
-        /// Custom endpoint URL (for example a LocalStack instance). `None`
-        /// uses the AWS SDK's default endpoint resolution.
-        #[serde(default)]
-        endpoint: Option<String>,
-    },
     /// Generic config for external RPC drivers.
     External {
         kind: DbKind,
@@ -666,26 +306,10 @@ pub enum DbConfig {
 
 impl DbConfig {
     /// Returns the base database kind for this config.
-    ///
-    /// Note: For MySQL configs, this always returns `DbKind::MySQL`.
-    /// Use `ConnectionProfile::kind()` to get the actual kind (MySQL vs MariaDB).
     pub fn kind(&self) -> DbKind {
         match self {
             DbConfig::Postgres { .. } => DbKind::Postgres,
             DbConfig::SQLite { .. } => DbKind::SQLite,
-            DbConfig::MySQL { .. } => DbKind::MySQL,
-            DbConfig::MongoDB { .. } => DbKind::MongoDB,
-            DbConfig::Redis { .. } => DbKind::Redis,
-            DbConfig::DynamoDB { .. } => DbKind::DynamoDB,
-            DbConfig::CloudWatchLogs { .. } => DbKind::CloudWatchLogs,
-            DbConfig::InfluxDB { .. } => DbKind::InfluxDB,
-            DbConfig::SqlServer { .. } => DbKind::SqlServer,
-            DbConfig::Redshift { .. } => DbKind::Redshift,
-            DbConfig::S3 { .. } => DbKind::S3,
-            DbConfig::ClickHouse { .. } => DbKind::ClickHouse,
-            DbConfig::Turso { .. } => DbKind::Turso,
-            DbConfig::DuckDB { .. } => DbKind::DuckDB,
-            DbConfig::AwsSecrets { .. } => DbKind::AwsSecrets,
             DbConfig::External { kind, .. } => *kind,
         }
     }
@@ -714,184 +338,10 @@ impl DbConfig {
         }
     }
 
-    pub fn default_mysql() -> Self {
-        DbConfig::MySQL {
-            use_uri: false,
-            uri: None,
-            host: "localhost".to_string(),
-            port: 3306,
-            user: "root".to_string(),
-            database: None,
-            ssl_mode: Some("PREFERRED".to_string()),
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-        }
-    }
-
-    pub fn default_mongodb() -> Self {
-        DbConfig::MongoDB {
-            use_uri: false,
-            uri: None,
-            host: "localhost".to_string(),
-            port: 27017,
-            user: None,
-            database: None,
-            auth_database: None,
-            ssl_mode: Some("off".to_string()),
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-        }
-    }
-
-    pub fn default_redis() -> Self {
-        DbConfig::Redis {
-            use_uri: false,
-            uri: None,
-            host: "localhost".to_string(),
-            port: 6379,
-            user: None,
-            database: Some(0),
-            tls: false,
-            ssl_mode: Some("off".to_string()),
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-            topology: None,
-            sentinel_master_name: None,
-            additional_nodes: None,
-        }
-    }
-
-    pub fn default_dynamodb() -> Self {
-        DbConfig::DynamoDB {
-            region: "us-east-1".to_string(),
-            profile: None,
-            endpoint: None,
-            table: None,
-        }
-    }
-
-    pub fn default_influxdb() -> Self {
-        DbConfig::InfluxDB {
-            version: InfluxVersion::V2,
-            url: "http://localhost:8086".to_string(),
-            org: None,
-            default_bucket: None,
-            retention_policy: None,
-            user: None,
-            request_timeout_seconds: None,
-        }
-    }
-
-    pub fn default_cloudwatch_logs() -> Self {
-        DbConfig::CloudWatchLogs {
-            region: "us-east-1".to_string(),
-            profile: None,
-            endpoint: None,
-        }
-    }
-
-    pub fn default_sqlserver() -> Self {
-        DbConfig::SqlServer {
-            use_uri: false,
-            uri: None,
-            host: "localhost".to_string(),
-            port: 1433,
-            user: "sa".to_string(),
-            database: None,
-            instance: None,
-            ssl_mode: Some("on".to_string()),
-            trust_server_certificate: true,
-            ssl_root_cert_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-        }
-    }
-
-    pub fn default_redshift() -> Self {
-        DbConfig::Redshift {
-            use_uri: false,
-            uri: None,
-            host: "localhost".to_string(),
-            port: 5439,
-            user: "awsuser".to_string(),
-            database: "dev".to_string(),
-            ssl_mode: Some("prefer".to_string()),
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-        }
-    }
-
-    pub fn default_s3() -> Self {
-        DbConfig::S3 {
-            region: "us-east-1".to_string(),
-            profile: None,
-            access_key_id: None,
-            endpoint: None,
-            path_style: false,
-        }
-    }
-
-    pub fn default_aws_secrets() -> Self {
-        DbConfig::AwsSecrets {
-            region: "us-east-1".to_string(),
-            profile: None,
-            access_key_id: None,
-            endpoint: None,
-        }
-    }
-
-    pub fn default_turso() -> Self {
-        DbConfig::Turso { url: String::new() }
-    }
-
-    pub fn default_duckdb() -> Self {
-        DbConfig::DuckDB {
-            path: PathBuf::new(),
-            ducklake_catalog: None,
-            ducklake_data_path: None,
-            init_sql: None,
-        }
-    }
-
-    pub fn default_clickhouse() -> Self {
-        DbConfig::ClickHouse {
-            url: "http://localhost:8123".to_string(),
-            user: "default".to_string(),
-            database: "default".to_string(),
-            request_timeout_seconds: None,
-        }
-    }
-
     pub fn ssh_tunnel(&self) -> Option<&SshTunnelConfig> {
         match self {
-            DbConfig::Postgres { ssh_tunnel, .. }
-            | DbConfig::MySQL { ssh_tunnel, .. }
-            | DbConfig::MongoDB { ssh_tunnel, .. }
-            | DbConfig::Redis { ssh_tunnel, .. }
-            | DbConfig::SqlServer { ssh_tunnel, .. }
-            | DbConfig::Redshift { ssh_tunnel, .. } => ssh_tunnel.as_ref(),
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => None,
+            DbConfig::Postgres { ssh_tunnel, .. } => ssh_tunnel.as_ref(),
+            DbConfig::SQLite { .. } | DbConfig::External { .. } => None,
         }
     }
 
@@ -901,37 +351,8 @@ impl DbConfig {
             DbConfig::Postgres {
                 ssh_tunnel_profile_id,
                 ..
-            }
-            | DbConfig::MySQL {
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::MongoDB {
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::Redis {
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::SqlServer {
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::Redshift {
-                ssh_tunnel_profile_id,
-                ..
             } => *ssh_tunnel_profile_id,
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => None,
+            DbConfig::SQLite { .. } | DbConfig::External { .. } => None,
         }
     }
 
@@ -941,50 +362,14 @@ impl DbConfig {
         ssh_tunnel: Option<SshTunnelConfig>,
         ssh_tunnel_profile_id: Option<Uuid>,
     ) {
-        match self {
-            DbConfig::Postgres {
-                ssh_tunnel: tunnel,
-                ssh_tunnel_profile_id: profile_id,
-                ..
-            }
-            | DbConfig::MySQL {
-                ssh_tunnel: tunnel,
-                ssh_tunnel_profile_id: profile_id,
-                ..
-            }
-            | DbConfig::MongoDB {
-                ssh_tunnel: tunnel,
-                ssh_tunnel_profile_id: profile_id,
-                ..
-            }
-            | DbConfig::Redis {
-                ssh_tunnel: tunnel,
-                ssh_tunnel_profile_id: profile_id,
-                ..
-            }
-            | DbConfig::SqlServer {
-                ssh_tunnel: tunnel,
-                ssh_tunnel_profile_id: profile_id,
-                ..
-            }
-            | DbConfig::Redshift {
-                ssh_tunnel: tunnel,
-                ssh_tunnel_profile_id: profile_id,
-                ..
-            } => {
-                *tunnel = ssh_tunnel;
-                *profile_id = ssh_tunnel_profile_id;
-            }
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => {}
+        if let DbConfig::Postgres {
+            ssh_tunnel: tunnel,
+            ssh_tunnel_profile_id: profile_id,
+            ..
+        } = self
+        {
+            *tunnel = ssh_tunnel;
+            *profile_id = ssh_tunnel_profile_id;
         }
     }
 
@@ -995,120 +380,31 @@ impl DbConfig {
                 ssh_tunnel,
                 ssh_tunnel_profile_id,
                 ..
-            }
-            | DbConfig::MySQL {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::MongoDB {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::Redis {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::SqlServer {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            }
-            | DbConfig::Redshift {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
             } => ssh_tunnel.is_some() || ssh_tunnel_profile_id.is_some(),
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => false,
+            DbConfig::SQLite { .. } | DbConfig::External { .. } => false,
         }
     }
 
     /// Target host and port for tunnel forwarding. `None` for SQLite/external.
     pub fn host_port(&self) -> Option<(&str, u16)> {
         match self {
-            DbConfig::Postgres { host, port, .. }
-            | DbConfig::MySQL { host, port, .. }
-            | DbConfig::MongoDB { host, port, .. }
-            | DbConfig::Redis { host, port, .. }
-            | DbConfig::SqlServer { host, port, .. }
-            | DbConfig::Redshift { host, port, .. } => Some((host, *port)),
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => None,
+            DbConfig::Postgres { host, port, .. } => Some((host, *port)),
+            DbConfig::SQLite { .. } | DbConfig::External { .. } => None,
         }
     }
 
     /// Rewrites host/port to a local tunnel endpoint and disables `use_uri`.
     pub fn redirect_to_tunnel(&mut self, tunnel_port: u16) {
-        match self {
-            DbConfig::Postgres {
-                host,
-                port,
-                use_uri,
-                ..
-            }
-            | DbConfig::MySQL {
-                host,
-                port,
-                use_uri,
-                ..
-            }
-            | DbConfig::MongoDB {
-                host,
-                port,
-                use_uri,
-                ..
-            }
-            | DbConfig::Redis {
-                host,
-                port,
-                use_uri,
-                ..
-            }
-            | DbConfig::SqlServer {
-                host,
-                port,
-                use_uri,
-                ..
-            }
-            | DbConfig::Redshift {
-                host,
-                port,
-                use_uri,
-                ..
-            } => {
-                *host = "127.0.0.1".to_string();
-                *port = tunnel_port;
-                *use_uri = false;
-            }
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => {}
+        if let DbConfig::Postgres {
+            host,
+            port,
+            use_uri,
+            ..
+        } = self
+        {
+            *host = "127.0.0.1".to_string();
+            *port = tunnel_port;
+            *use_uri = false;
         }
     }
 
@@ -1117,36 +413,8 @@ impl DbConfig {
     /// Returns the extracted password when one was present and updates the
     /// stored URI in-place to a sanitized form without the password.
     pub fn strip_uri_password(&mut self) -> Option<String> {
-        if let DbConfig::ClickHouse { url, user, .. } = self {
-            let (sanitized_uri, extracted_password) = strip_password_from_uri(url);
-            if extracted_password.is_some() {
-                if let Some(username) = uri_username(url) {
-                    *user = username;
-                }
-                *url = strip_uri_userinfo(&sanitized_uri);
-            }
-            return extracted_password;
-        }
-
-        let (use_uri, uri) = match self {
-            DbConfig::Postgres { use_uri, uri, .. }
-            | DbConfig::MySQL { use_uri, uri, .. }
-            | DbConfig::MongoDB { use_uri, uri, .. }
-            | DbConfig::Redis { use_uri, uri, .. }
-            | DbConfig::SqlServer { use_uri, uri, .. }
-            | DbConfig::Redshift { use_uri, uri, .. } => (use_uri, uri),
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => {
-                return None;
-            }
+        let DbConfig::Postgres { use_uri, uri, .. } = self else {
+            return None;
         };
 
         if !*use_uri {
@@ -1165,35 +433,12 @@ impl DbConfig {
     }
 
     /// Returns the database name for configs that support it.
-    /// Returns `None` for SQLite, DynamoDB, and External configs.
+    /// Returns `None` for External configs.
     pub fn database(&self) -> Option<String> {
         match self {
             DbConfig::Postgres { database, .. } => Some(database.clone()),
-            DbConfig::MySQL { database, .. } => database.clone(),
-            DbConfig::MongoDB { database, .. } => database.clone(),
-            DbConfig::Redis { database, .. } => database.map(|d| d.to_string()),
-            DbConfig::SqlServer { database, .. } => database.clone(),
-            DbConfig::Redshift { database, .. } => Some(database.clone()),
             DbConfig::SQLite { .. } => Some("main".to_string()),
-            DbConfig::DuckDB { .. } | DbConfig::AwsSecrets { .. } => None,
-            DbConfig::DynamoDB { .. } | DbConfig::CloudWatchLogs { .. } => None,
-            DbConfig::InfluxDB { default_bucket, .. } => default_bucket.clone(),
-            DbConfig::ClickHouse { database, .. } => Some(database.clone()),
-            DbConfig::S3 { .. } | DbConfig::Turso { .. } => None,
             DbConfig::External { .. } => None,
-        }
-    }
-
-    /// Returns the cloud region this connection is configured against, for the
-    /// configs that carry one. Generic UI code uses it to pre-fill
-    /// region-scoped forms without knowing which driver it is talking to.
-    pub fn region(&self) -> Option<&str> {
-        match self {
-            DbConfig::DynamoDB { region, .. }
-            | DbConfig::CloudWatchLogs { region, .. }
-            | DbConfig::S3 { region, .. }
-            | DbConfig::AwsSecrets { region, .. } => Some(region.as_str()),
-            _ => None,
         }
     }
 
@@ -1228,192 +473,9 @@ impl DbConfig {
                 ssh_tunnel,
                 ssh_tunnel_profile_id,
             }),
-            DbConfig::MySQL {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                ssl_mode,
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => Ok(DbConfig::MySQL {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                database: Some(database.to_string()),
-                ssl_mode,
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-            }),
-            DbConfig::MongoDB {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                auth_database,
-                ssl_mode,
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => Ok(DbConfig::MongoDB {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                database: Some(database.to_string()),
-                auth_database,
-                ssl_mode,
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-            }),
-            DbConfig::Redis {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                tls,
-                ssl_mode,
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                topology,
-                sentinel_master_name,
-                additional_nodes,
-                ..
-            } => {
-                let db_index: u32 = database
-                    .parse()
-                    .map_err(|_| "Invalid database index for Redis (must be a number 0-15)")?;
-                Ok(DbConfig::Redis {
-                    use_uri,
-                    uri,
-                    host,
-                    port,
-                    user,
-                    database: Some(db_index),
-                    tls,
-                    ssl_mode,
-                    ssl_root_cert_path,
-                    ssl_client_cert_path,
-                    ssl_client_key_path,
-                    ssh_tunnel,
-                    ssh_tunnel_profile_id,
-                    topology,
-                    sentinel_master_name,
-                    additional_nodes,
-                })
-            }
-            DbConfig::SqlServer {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                instance,
-                ssl_mode,
-                trust_server_certificate,
-                ssl_root_cert_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => Ok(DbConfig::SqlServer {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                database: Some(database.to_string()),
-                instance,
-                ssl_mode,
-                trust_server_certificate,
-                ssl_root_cert_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-            }),
-            DbConfig::Redshift {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                ssl_mode,
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => Ok(DbConfig::Redshift {
-                use_uri,
-                uri,
-                host,
-                port,
-                user,
-                database: database.to_string(),
-                ssl_mode,
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-            }),
-            DbConfig::ClickHouse {
-                url,
-                user,
-                request_timeout_seconds,
-                ..
-            } => Ok(DbConfig::ClickHouse {
-                url,
-                user,
-                database: database.to_string(),
-                request_timeout_seconds,
-            }),
             _ => Err("Changing database is not supported for this database type".to_string()),
         }
     }
-}
-
-fn uri_username(uri: &str) -> Option<String> {
-    let authority = uri.split_once("://")?.1.split(['/', '?', '#']).next()?;
-    let userinfo = authority.rsplit_once('@')?.0;
-    let username = userinfo.split_once(':')?.0;
-    urlencoding::decode(username)
-        .map(|username| username.into_owned())
-        .ok()
-}
-
-fn strip_uri_userinfo(uri: &str) -> String {
-    let Some((scheme, remainder)) = uri.split_once("://") else {
-        return uri.to_string();
-    };
-    let authority_end = remainder.find(['/', '?', '#']).unwrap_or(remainder.len());
-    let authority = &remainder[..authority_end];
-    let suffix = &remainder[authority_end..];
-    let host = authority
-        .rsplit_once('@')
-        .map_or(authority, |(_, host)| host);
-    format!("{scheme}://{host}{suffix}")
 }
 
 /// Removes an embedded password from a connection URI.
@@ -1552,7 +614,7 @@ pub struct ConnectionProfile {
     /// User-defined name shown in the UI.
     pub name: String,
 
-    /// The database type (e.g., MySQL vs MariaDB).
+    /// The database type.
     ///
     /// This is the authoritative source for driver selection.
     /// For legacy profiles without this field, falls back to `config.kind()`.
@@ -1814,20 +876,6 @@ impl ConnectionProfile {
         match kind {
             DbKind::Postgres => "postgres",
             DbKind::SQLite => "sqlite",
-            DbKind::MySQL => "mysql",
-            DbKind::MariaDB => "mariadb",
-            DbKind::MongoDB => "mongodb",
-            DbKind::Redis => "redis",
-            DbKind::DynamoDB => "dynamodb",
-            DbKind::CloudWatchLogs => "cloudwatch",
-            DbKind::InfluxDB => "influxdb",
-            DbKind::SqlServer => "mssql",
-            DbKind::Redshift => "redshift",
-            DbKind::S3 => "s3",
-            DbKind::ClickHouse => "clickhouse",
-            DbKind::Turso => "turso",
-            DbKind::DuckDB => "duckdb",
-            DbKind::AwsSecrets => "aws_secrets",
         }
     }
 
@@ -1853,24 +901,6 @@ impl ConnectionProfile {
         self.auth_profile_id.is_some() || !self.value_refs.is_empty() || self.access_kind.is_some()
     }
 
-    /// Returns an external auth profile name embedded in the driver config.
-    ///
-    /// This lets app-layer connection orchestration route profiles through the
-    /// generic auth pipeline without matching on concrete driver names.
-    pub fn external_auth_profile_name(&self) -> Option<&str> {
-        match &self.config {
-            DbConfig::CloudWatchLogs {
-                profile: Some(profile),
-                ..
-            }
-            | DbConfig::DynamoDB {
-                profile: Some(profile),
-                ..
-            } => Some(profile.as_str()),
-            _ => None,
-        }
-    }
-
     /// Derives an AccessKind from legacy fields (proxy_profile_id, ssh_tunnel_profile_id)
     /// for backward compatibility.
     pub fn legacy_access_kind(&self) -> AccessKind {
@@ -1882,26 +912,6 @@ impl ConnectionProfile {
 
         match &self.config {
             DbConfig::Postgres {
-                ssh_tunnel_profile_id: Some(id),
-                ..
-            }
-            | DbConfig::MySQL {
-                ssh_tunnel_profile_id: Some(id),
-                ..
-            }
-            | DbConfig::MongoDB {
-                ssh_tunnel_profile_id: Some(id),
-                ..
-            }
-            | DbConfig::Redis {
-                ssh_tunnel_profile_id: Some(id),
-                ..
-            }
-            | DbConfig::SqlServer {
-                ssh_tunnel_profile_id: Some(id),
-                ..
-            }
-            | DbConfig::Redshift {
                 ssh_tunnel_profile_id: Some(id),
                 ..
             } => AccessKind::Ssh {
@@ -1985,50 +995,6 @@ mod tests {
     }
 
     #[test]
-    fn default_redshift_uses_port_5439_and_redshift_kind() {
-        let config = DbConfig::default_redshift();
-
-        let DbConfig::Redshift { port, .. } = &config else {
-            panic!("expected DbConfig::Redshift");
-        };
-        assert_eq!(*port, 5439);
-        assert_eq!(config.kind(), DbKind::Redshift);
-        assert_eq!(DbKind::Redshift.display_name(), "Amazon Redshift");
-        assert_eq!(
-            ConnectionProfile::builtin_driver_id_for_kind(DbKind::Redshift),
-            "redshift"
-        );
-    }
-
-    #[test]
-    fn default_clickhouse_uses_http_defaults_without_ssh() {
-        let config = DbConfig::default_clickhouse();
-
-        let DbConfig::ClickHouse {
-            url,
-            user,
-            database,
-            request_timeout_seconds,
-        } = &config
-        else {
-            panic!("expected DbConfig::ClickHouse");
-        };
-
-        assert_eq!(url, "http://localhost:8123");
-        assert_eq!(user, "default");
-        assert_eq!(database, "default");
-        assert_eq!(*request_timeout_seconds, None);
-        assert_eq!(config.kind(), DbKind::ClickHouse);
-        assert!(!config.has_ssh_tunnel());
-        assert_eq!(config.host_port(), None);
-        assert_eq!(config.database().as_deref(), Some("default"));
-        assert_eq!(
-            ConnectionProfile::builtin_driver_id_for_kind(DbKind::ClickHouse),
-            "clickhouse"
-        );
-    }
-
-    #[test]
     fn ssh_tunnel_config_without_alias_field_deserializes_with_none() {
         // A tunnel config serialized before migration 044 carries no
         // `ssh_config_host` field; it must still deserialize.
@@ -2043,107 +1009,6 @@ mod tests {
             serde_json::from_str(json).expect("legacy tunnel config should deserialize");
 
         assert_eq!(config.ssh_config_host, None);
-    }
-
-    #[test]
-    fn assign_ssh_tunnel_updates_and_clears_supported_configs() {
-        let inline_tunnel = SshTunnelConfig {
-            host: "bastion.example.com".to_string(),
-            port: 2222,
-            user: "dbflux".to_string(),
-            auth_method: SshAuthMethod::Password,
-            ssh_config_host: None,
-        };
-        let tunnel_profile_id = Uuid::from_u128(1);
-        let mut configs = [
-            DbConfig::default_postgres(),
-            DbConfig::default_mysql(),
-            DbConfig::default_mongodb(),
-            DbConfig::default_redis(),
-            DbConfig::default_sqlserver(),
-            DbConfig::default_redshift(),
-        ];
-
-        for config in &mut configs {
-            config.assign_ssh_tunnel(Some(inline_tunnel.clone()), None);
-            assert!(matches!(
-                config.ssh_tunnel(),
-                Some(SshTunnelConfig { host, port, user, auth_method: SshAuthMethod::Password, .. })
-                    if host == "bastion.example.com" && *port == 2222 && user == "dbflux"
-            ));
-            assert_eq!(config.ssh_tunnel_profile_id(), None);
-
-            config.assign_ssh_tunnel(None, Some(tunnel_profile_id));
-            assert!(config.ssh_tunnel().is_none());
-            assert_eq!(config.ssh_tunnel_profile_id(), Some(tunnel_profile_id));
-
-            config.assign_ssh_tunnel(None, None);
-            assert!(config.ssh_tunnel().is_none());
-            assert_eq!(config.ssh_tunnel_profile_id(), None);
-        }
-    }
-
-    #[test]
-    fn assign_ssh_tunnel_leaves_unsupported_configs_unchanged() {
-        let tunnel = SshTunnelConfig {
-            host: "bastion.example.com".to_string(),
-            port: 2222,
-            user: "dbflux".to_string(),
-            auth_method: SshAuthMethod::Password,
-            ssh_config_host: None,
-        };
-        let tunnel_profile_id = Uuid::from_u128(1);
-        let mut configs = [
-            DbConfig::default_sqlite(),
-            DbConfig::default_dynamodb(),
-            DbConfig::default_cloudwatch_logs(),
-            DbConfig::default_influxdb(),
-            DbConfig::default_s3(),
-            DbConfig::default_clickhouse(),
-            DbConfig::default_turso(),
-            DbConfig::External {
-                kind: DbKind::Postgres,
-                values: FormValues::new(),
-            },
-        ];
-
-        for config in &mut configs {
-            let original = serde_json::to_string(config).expect("serialize original config");
-
-            config.assign_ssh_tunnel(Some(tunnel.clone()), Some(tunnel_profile_id));
-
-            assert_eq!(
-                serde_json::to_string(config).expect("serialize assigned config"),
-                original
-            );
-        }
-    }
-
-    #[test]
-    fn turso_config_is_url_only_and_has_no_generic_tunnel_or_database_support() {
-        let config = DbConfig::Turso {
-            url: "https://example.turso.io".to_string(),
-        };
-        let encoded = serde_json::to_string(&config).expect("serialize");
-
-        assert!(encoded.contains("https://example.turso.io"));
-        assert!(!encoded.contains("token"));
-        assert!(matches!(
-            DbConfig::default_turso(),
-            DbConfig::Turso { ref url } if url.is_empty()
-        ));
-        assert_eq!(config.kind(), DbKind::Turso);
-        assert_eq!(DbKind::Turso.display_name(), "TursoDB");
-        assert_eq!(
-            ConnectionProfile::builtin_driver_id_for_kind(DbKind::Turso),
-            "turso"
-        );
-        assert!(config.ssh_tunnel().is_none());
-        assert!(config.ssh_tunnel_profile_id().is_none());
-        assert!(!config.has_ssh_tunnel());
-        assert!(config.host_port().is_none());
-        assert!(config.database().is_none());
-        assert!(config.with_database("other").is_err());
     }
 
     #[test]
@@ -2254,11 +1119,10 @@ mod tests {
     fn driver_id_falls_back_to_builtin() {
         let json = r#"{
             "id": "00000000-0000-0000-0000-000000000003",
-            "name": "legacy-redis",
+            "name": "legacy-sqlite",
             "config": {
-                "Redis": {
-                    "host": "localhost",
-                    "port": 6379
+                "SQLite": {
+                    "path": "/tmp/legacy.db"
                 }
             }
         }"#;
@@ -2266,149 +1130,7 @@ mod tests {
         let profile: ConnectionProfile = serde_json::from_str(json).unwrap();
 
         assert!(profile.driver_id.is_none());
-        assert_eq!(profile.driver_id(), "redis");
-    }
-
-    #[test]
-    fn set_kind_populates_driver_id_when_none() {
-        let json = r#"{
-            "id": "00000000-0000-0000-0000-000000000004",
-            "name": "legacy-mysql",
-            "config": {
-                "MySQL": {
-                    "host": "localhost",
-                    "port": 3306,
-                    "user": "root",
-                    "ssl_mode": "Disable"
-                }
-            }
-        }"#;
-
-        let mut profile: ConnectionProfile = serde_json::from_str(json).unwrap();
-
-        assert!(profile.driver_id.is_none());
-
-        profile.set_kind(DbKind::MariaDB);
-
-        assert_eq!(profile.kind(), DbKind::MariaDB);
-        assert_eq!(profile.driver_id(), "mariadb");
-    }
-
-    #[test]
-    fn new_with_driver_sets_explicit_driver_id() {
-        let profile = ConnectionProfile::new_with_driver(
-            "custom-redis",
-            DbKind::Redis,
-            "rpc:my_redis",
-            DbConfig::default_redis(),
-        );
-
-        assert_eq!(profile.kind(), DbKind::Redis);
-        assert_eq!(profile.driver_id(), "rpc:my_redis");
-        assert!(profile.settings_overrides.is_none());
-        assert!(profile.connection_settings.is_none());
-        assert!(profile.hooks.is_none());
-        assert!(profile.hook_bindings.is_none());
-        assert!(profile.mcp_governance.is_none());
-    }
-
-    #[test]
-    fn dynamodb_config_kind_and_driver_id_fallback_work() {
-        let json = r#"{
-            "id": "00000000-0000-0000-0000-000000000099",
-            "name": "legacy-dynamodb",
-            "config": {
-                "DynamoDB": {
-                    "region": "us-east-1"
-                }
-            }
-        }"#;
-
-        let profile: ConnectionProfile =
-            serde_json::from_str(json).expect("dynamodb profile should deserialize");
-
-        assert_eq!(profile.kind(), DbKind::DynamoDB);
-        assert_eq!(profile.driver_id(), "dynamodb");
-    }
-
-    #[test]
-    fn dynamodb_profile_serde_roundtrip_preserves_optional_fields() {
-        let profile = ConnectionProfile::new(
-            "dynamo",
-            DbConfig::DynamoDB {
-                region: "us-west-2".to_string(),
-                profile: Some("dev".to_string()),
-                endpoint: Some("http://localhost:8000".to_string()),
-                table: Some("users".to_string()),
-            },
-        );
-
-        let json = serde_json::to_string(&profile).expect("serialize should succeed");
-        let restored: ConnectionProfile =
-            serde_json::from_str(&json).expect("deserialize should succeed");
-
-        match restored.config {
-            DbConfig::DynamoDB {
-                region,
-                profile,
-                endpoint,
-                table,
-            } => {
-                assert_eq!(region, "us-west-2");
-                assert_eq!(profile.as_deref(), Some("dev"));
-                assert_eq!(endpoint.as_deref(), Some("http://localhost:8000"));
-                assert_eq!(table.as_deref(), Some("users"));
-            }
-            _ => panic!("expected DynamoDB config variant"),
-        }
-    }
-
-    #[test]
-    fn cloudwatch_config_kind_and_driver_id_fallback_work() {
-        let json = r#"{
-            "id": "00000000-0000-0000-0000-000000000100",
-            "name": "legacy-cloudwatch",
-            "config": {
-                "CloudWatchLogs": {
-                    "region": "us-east-1"
-                }
-            }
-        }"#;
-
-        let profile: ConnectionProfile =
-            serde_json::from_str(json).expect("cloudwatch profile should deserialize");
-
-        assert_eq!(profile.kind(), DbKind::CloudWatchLogs);
-        assert_eq!(profile.driver_id(), "cloudwatch");
-    }
-
-    #[test]
-    fn cloudwatch_profile_serde_roundtrip_preserves_optional_fields() {
-        let profile = ConnectionProfile::new(
-            "cloudwatch",
-            DbConfig::CloudWatchLogs {
-                region: "us-west-2".to_string(),
-                profile: Some("dev".to_string()),
-                endpoint: Some("http://localhost:4566".to_string()),
-            },
-        );
-
-        let json = serde_json::to_string(&profile).expect("serialize should succeed");
-        let restored: ConnectionProfile =
-            serde_json::from_str(&json).expect("deserialize should succeed");
-
-        match restored.config {
-            DbConfig::CloudWatchLogs {
-                region,
-                profile,
-                endpoint,
-            } => {
-                assert_eq!(region, "us-west-2");
-                assert_eq!(profile.as_deref(), Some("dev"));
-                assert_eq!(endpoint.as_deref(), Some("http://localhost:4566"));
-            }
-            _ => panic!("expected CloudWatch Logs config variant"),
-        }
+        assert_eq!(profile.driver_id(), "sqlite");
     }
 
     #[test]
@@ -2539,57 +1261,6 @@ mod tests {
     }
 
     #[test]
-    fn strip_uri_password_updates_uri_mode_config_in_place() {
-        let mut config = DbConfig::Redis {
-            use_uri: true,
-            uri: Some("redis://:sekret@localhost:6379/0".to_string()),
-            host: String::new(),
-            port: 6379,
-            user: None,
-            database: Some(0),
-            tls: false,
-            ssl_mode: Some("off".to_string()),
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-            topology: None,
-            sentinel_master_name: None,
-            additional_nodes: None,
-        };
-
-        let extracted = config.strip_uri_password();
-
-        assert_eq!(extracted.as_deref(), Some("sekret"));
-        assert!(matches!(
-            config,
-            DbConfig::Redis {
-                uri: Some(ref uri), ..
-            } if uri == "redis://localhost:6379/0"
-        ));
-    }
-
-    #[test]
-    fn strip_uri_password_moves_clickhouse_credentials_out_of_url() {
-        let mut config = DbConfig::ClickHouse {
-            url: "https://alice:p%40ss@clickhouse.example.com:8443".to_string(),
-            user: "default".to_string(),
-            database: "default".to_string(),
-            request_timeout_seconds: None,
-        };
-
-        let extracted = config.strip_uri_password();
-
-        assert_eq!(extracted.as_deref(), Some("p@ss"));
-        assert!(matches!(
-            config,
-            DbConfig::ClickHouse { ref url, ref user, .. }
-                if url == "https://clickhouse.example.com:8443" && user == "alice"
-        ));
-    }
-
-    #[test]
     fn uses_pipeline_returns_true_with_auth_profile() {
         let mut profile = sqlite_profile();
         assert!(!profile.uses_pipeline());
@@ -2690,29 +1361,6 @@ mod tests {
     }
 
     // --- InfluxVersion tests ---
-
-    #[test]
-    fn influx_version_default_is_v2() {
-        assert_eq!(InfluxVersion::default(), InfluxVersion::V2);
-    }
-
-    #[test]
-    fn influx_version_serde_roundtrip() {
-        let v1 = InfluxVersion::V1;
-        let v2 = InfluxVersion::V2;
-
-        let v1_json = serde_json::to_string(&v1).expect("serialize V1");
-        let v2_json = serde_json::to_string(&v2).expect("serialize V2");
-
-        assert_eq!(v1_json, "\"v1\"");
-        assert_eq!(v2_json, "\"v2\"");
-
-        let v1_back: InfluxVersion = serde_json::from_str(&v1_json).expect("deserialize V1");
-        let v2_back: InfluxVersion = serde_json::from_str(&v2_json).expect("deserialize V2");
-
-        assert_eq!(v1_back, InfluxVersion::V1);
-        assert_eq!(v2_back, InfluxVersion::V2);
-    }
 
     // --- TestConnectionResult::format_body tests ---
 

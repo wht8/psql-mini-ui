@@ -148,40 +148,4 @@ mod tests {
 
         assert_eq!(quit.command.as_ref(), Command::Quit.action_id().as_ref());
     }
-
-    /// Every label resolves, so the bar never shows a raw key, and the labels
-    /// that name the application carry its release channel's name.
-    #[test]
-    fn every_menu_label_resolves_with_the_application_name() {
-        let app_name = ReleaseChannel::current().display_name();
-
-        for key in [
-            "app_menu.about",
-            "app_menu.services",
-            "app_menu.hide",
-            "app_menu.hide_others",
-            "app_menu.show_all",
-            "app_menu.quit",
-        ] {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale, app = app_name);
-
-                assert!(!value.is_empty(), "key {key} resolved empty for {locale}");
-                assert_ne!(value, key, "key {key} did not resolve for {locale}");
-                assert!(
-                    !value.contains("{app}"),
-                    "key {key} left its placeholder unfilled for {locale}: {value}"
-                );
-            }
-        }
-
-        for key in ["app_menu.about", "app_menu.hide", "app_menu.quit"] {
-            let value = dbflux_i18n::t!(key, locale = "en", app = app_name);
-
-            assert!(
-                value.contains(app_name),
-                "key {key} must name the application: {value}"
-            );
-        }
-    }
 }

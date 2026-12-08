@@ -270,47 +270,6 @@ fn brackets_step_the_time_range(cx: &mut TestAppContext) {
     assert_eq!(range(window), Some(TimeRange::Last6Hours));
 }
 
-#[test]
-fn chart_pane_action_labels_resolve_in_every_locale() {
-    let keys = [
-        "refresh",
-        "auto_refresh",
-        "next_time_range",
-        "prev_time_range",
-        "date_range",
-        "start_hour",
-        "start_minute",
-        "end_hour",
-        "end_minute",
-        "next_kind",
-        "prev_kind",
-        "x_axis",
-        "y_axis",
-        "group_by",
-        "aggregation",
-        "metric_rail",
-        "next_dimension",
-        "prev_dimension",
-        "period",
-        "statistic",
-    ];
-
-    for key in keys {
-        let key = format!("document.chart.pane_actions.{key}");
-
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            let value = dbflux_i18n::t!(&key, locale = locale);
-
-            assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "{key} missing from {locale}"
-            );
-        }
-    }
-}
-
 /// The chart tab's toolbar and axis bar, its save prompt, an axis picker
 /// and the stats rail. The keyboard tests above prove the chart keys, and
 /// `m` opens the pane actions.

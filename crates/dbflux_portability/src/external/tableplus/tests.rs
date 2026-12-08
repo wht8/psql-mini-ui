@@ -124,30 +124,6 @@ fn postgres_connection_reads_string_port_and_skips_password() {
 }
 
 #[test]
-fn empty_port_falls_back_to_driver_default() {
-    let candidate = parse_one(&[
-        ("Driver", string("MicrosoftSQLServer")),
-        ("DatabasePort", "<string />".to_string()),
-    ]);
-
-    match &candidate.config {
-        DbConfig::SqlServer { port, database, .. } => {
-            assert_eq!(*port, 1433);
-            assert_eq!(database.as_deref(), Some("app"));
-        }
-        other => panic!("expected SQL Server config, got {other:?}"),
-    }
-}
-
-#[test]
-fn mariadb_reports_mariadb_kind_on_mysql_config() {
-    let candidate = parse_one(&[("Driver", string("MariaDB"))]);
-
-    assert_eq!(candidate.kind, DbKind::MariaDB);
-    assert!(matches!(candidate.config, DbConfig::MySQL { .. }));
-}
-
-#[test]
 fn sqlite_path_comes_from_host_field() {
     let candidate = parse_one(&[
         ("Driver", string("SQLite")),
@@ -206,27 +182,11 @@ fn identifiers_keep_whitespace_while_host_and_name_are_trimmed() {
     }
 }
 
-#[test]
-fn redis_numeric_database_becomes_index() {
-    let candidate = parse_one(&[("Driver", string("Redis")), ("DatabaseName", string("3"))]);
-
-    match &candidate.config {
-        DbConfig::Redis { database, user, .. } => {
-            assert_eq!(*database, Some(3));
-            assert_eq!(user.as_deref(), Some("demo"));
-        }
-        other => panic!("expected Redis config, got {other:?}"),
-    }
-}
-
 fn ssl_mode_of(driver: &str, tls_mode: i64) -> Option<String> {
     let candidate = parse_one(&[("Driver", string(driver)), ("tLSMode", integer(tls_mode))]);
 
     match candidate.config {
-        DbConfig::Postgres { ssl_mode, .. }
-        | DbConfig::MySQL { ssl_mode, .. }
-        | DbConfig::SqlServer { ssl_mode, .. }
-        | DbConfig::Redis { ssl_mode, .. } => ssl_mode,
+        DbConfig::Postgres { ssl_mode, .. } => ssl_mode,
         other => panic!("expected a networked config, got {other:?}"),
     }
 }
@@ -235,32 +195,17 @@ fn ssl_mode_of(driver: &str, tls_mode: i64) -> Option<String> {
 /// connection saved per SSL dropdown option.
 #[test]
 fn tls_mode_maps_each_dropdown_index_per_driver() {
-    let cases: &[(&str, &[&str])] = &[
-        (
-            "PostgreSQL",
-            &[
-                "prefer",
-                "disable",
-                "require",
-                "allow",
-                "verify-ca",
-                "verify-full",
-            ],
-        ),
-        (
-            "MySQL",
-            &[
-                "PREFERRED",
-                "DISABLED",
-                "REQUIRED",
-                "PREFERRED",
-                "VERIFY_CA",
-                "VERIFY_IDENTITY",
-            ],
-        ),
-        ("MariaDB", &["PREFERRED", "REQUIRED", "VERIFY_IDENTITY"]),
-        ("Redis", &["off", "on"]),
-    ];
+    let cases: &[(&str, &[&str])] = &[(
+        "PostgreSQL",
+        &[
+            "prefer",
+            "disable",
+            "require",
+            "allow",
+            "verify-ca",
+            "verify-full",
+        ],
+    )];
 
     for (driver, expected) in cases {
         for (index, mode) in expected.iter().enumerate() {
@@ -271,11 +216,6 @@ fn tls_mode_maps_each_dropdown_index_per_driver() {
             );
         }
     }
-}
-
-#[test]
-fn sql_server_keeps_the_driver_tls_default() {
-    assert_eq!(ssl_mode_of("MicrosoftSQLServer", 0), None);
 }
 
 #[test]
@@ -296,9 +236,9 @@ fn absent_tls_mode_leaves_ssl_mode_unset() {
 fn unknown_tls_mode_skips_the_entry() {
     let outcome = parse(&document(&[
         connection(&[
-            ("ConnectionName", string("Redis verify")),
-            ("Driver", string("Redis")),
-            ("tLSMode", integer(2)),
+            ("ConnectionName", string("Postgres verify")),
+            ("Driver", string("PostgreSQL")),
+            ("tLSMode", integer(6)),
         ]),
         connection(&[
             ("ConnectionName", string("Negative")),
@@ -317,58 +257,14 @@ fn unknown_tls_mode_skips_the_entry() {
         reasons,
         vec![
             (
-                "Redis verify",
-                "TLS mode 2 is not recognized; add this connection by hand"
+                "Postgres verify",
+                "TLS mode 6 is not recognized; add this connection by hand"
             ),
             (
                 "Negative",
                 "TLS mode -1 is not recognized; add this connection by hand"
             ),
         ]
-    );
-}
-
-#[test]
-fn redis_sentinel_mode_is_skipped() {
-    let outcome = parse(&document(&[connection(&[
-        ("ConnectionName", string("Sentinel")),
-        ("Driver", string("Redis")),
-        ("DriverVersion", integer(1)),
-    ])]))
-    .expect("parse");
-
-    assert!(outcome.candidates.is_empty());
-    assert_eq!(
-        outcome.skips[0].reason,
-        "only Redis connections in Default mode are supported"
-    );
-}
-
-#[test]
-fn ssh_with_private_key_builds_key_tunnel_on_default_port() {
-    let candidate = parse_one(&[
-        ("Driver", string("MySQL")),
-        ("isOverSSH", integer(1)),
-        ("ServerAddress", string("bastion.example.invalid")),
-        ("ServerUser", string("deploy")),
-        ("isUsePrivateKey", integer(1)),
-        ("ServerPrivateKeyName", string("id_ed25519")),
-    ]);
-
-    let DbConfig::MySQL {
-        ssh_tunnel: Some(tunnel),
-        ..
-    } = &candidate.config
-    else {
-        panic!("expected MySQL config with an SSH tunnel");
-    };
-
-    assert_eq!(tunnel.host, "bastion.example.invalid");
-    assert_eq!(tunnel.port, 22);
-    assert_eq!(tunnel.user, "deploy");
-    assert_eq!(
-        tunnel.auth_method,
-        SshAuthMethod::PrivateKey { key_path: None }
     );
 }
 
@@ -420,8 +316,8 @@ fn bad_entries_are_skipped_without_aborting_the_batch() {
     let outcome = parse(&document(&[
         connection(&[("ConnectionName", string("Good"))]),
         connection(&[
-            ("ConnectionName", string("Local SQL Server")),
-            ("Driver", string("MicrosoftSQLServer")),
+            ("ConnectionName", string("Local Postgres")),
+            ("Driver", string("PostgreSQL")),
             ("DatabaseHost", "<string />".to_string()),
         ]),
         connection(&[
@@ -444,7 +340,7 @@ fn bad_entries_are_skipped_without_aborting_the_batch() {
     assert_eq!(
         reasons,
         vec![
-            ("Local SQL Server", "missing required field 'host'"),
+            ("Local Postgres", "missing required field 'host'"),
             ("Warehouse", "unsupported driver 'Snowflake'"),
             ("Tunnel", "SSH is enabled but no SSH server address is set"),
         ]

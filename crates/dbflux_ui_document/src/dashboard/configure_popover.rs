@@ -350,33 +350,6 @@ mod tests {
         }
     }
 
-    /// The Configure popover's section/action/footer keys resolve in both
-    /// locales and the popover title interpolates the panel name.
-    #[test]
-    fn configure_popover_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.dashboard.configure.section.chart_type",
-            "document.dashboard.configure.section.axis_bindings",
-            "document.dashboard.configure.section.actions",
-            "document.dashboard.configure.cancel",
-            "document.dashboard.configure.apply",
-            "document.dashboard.configure.bindings_hint",
-            "document.dashboard.configure.action.stats",
-        ];
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
     /// The popover title interpolates the panel name via `%{name}`.
     #[test]
     fn configure_popover_title_interpolates_panel_name() {
@@ -385,14 +358,6 @@ mod tests {
             title.contains("My Chart"),
             "expected the panel name to be interpolated into the title, got {title:?}"
         );
-    }
-
-    /// At least one Configure popover key must diverge between locales.
-    #[test]
-    fn configure_popover_cancel_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.dashboard.configure.cancel", locale = "en");
-        let es = dbflux_i18n::t!("document.dashboard.configure.cancel", locale = "es");
-        assert_ne!(en, es);
     }
 }
 

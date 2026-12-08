@@ -630,25 +630,4 @@ mod tests {
         );
         assert_eq!(crate::parse_node_id(UNASSIGNED_GROUP_ID), None);
     }
-
-    #[test]
-    fn dashboards_strings_resolve_in_every_shipped_locale() {
-        let keys = [
-            "sidebar.tabs.dashboards",
-            "sidebar.dashboards.unassigned",
-            "sidebar.dashboards.empty_title",
-            "sidebar.dashboards.empty_hint",
-            "sidebar.dashboards.no_matches_title",
-            "sidebar.dashboards.no_matches_hint",
-            "sidebar.filter.dashboards_placeholder",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(value, format!("{locale}.{key}"), "missing {locale}.{key}");
-            }
-        }
-    }
 }

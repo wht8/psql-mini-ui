@@ -1,9 +1,8 @@
 //! Session-scoped model of the notifications center behind the title-bar bell.
 //!
-//! Four sources feed it: MCP executions waiting for approval, errors reported
-//! through [`crate::user_error::report_error`], the newer release found by the
-//! update check, and background tasks (export, import, migrate, dump
-//! analysis) that finished. Approvals and the update are not stored: the
+//! Three sources feed it: MCP executions waiting for approval, errors reported
+//! through [`crate::user_error::report_error`], and background tasks (export,
+//! import, migrate, dump analysis) that finished. Approvals are not stored: the
 //! caller passes their current state as [`NotificationSources`] every time
 //! it asks for a [`NotificationSnapshot`], so an approval disappears as soon
 //! as it is decided. Errors and finished tasks are recorded here, because
@@ -11,7 +10,7 @@
 //!
 //! What the center adds is read state. Opening the popover marks nothing
 //! read; opening a row, or "Mark all read", does. "Clear read" drops read
-//! errors and tasks and hides read approvals and updates for the rest of the
+//! errors and tasks and hides read approvals for the rest of the
 //! session. Nothing is persisted.
 
 use std::collections::HashSet;
@@ -34,7 +33,6 @@ pub const MAX_RECORDED_TASKS: usize = 100;
 pub enum NotificationKind {
     Approval,
     Error,
-    Update,
     Task,
 }
 
@@ -45,8 +43,6 @@ pub enum NotificationKey {
     Approval(String),
     /// A reported error, by its correlation id.
     Error(Uuid),
-    /// An available release, by the label the update check reports.
-    Update(String),
     /// A finished background task.
     Task(TaskId),
 }
@@ -56,20 +52,17 @@ impl NotificationKey {
         match self {
             Self::Approval(_) => NotificationKind::Approval,
             Self::Error(_) => NotificationKind::Error,
-            Self::Update(_) => NotificationKind::Update,
             Self::Task(_) => NotificationKind::Task,
         }
     }
 
     /// A string that names the notification in element ids
     /// (`notification-row-<slug>`): the kind and the source id, with
-    /// whitespace replaced so an update label such as `nightly 1a2b3c` stays
-    /// one token.
+    /// whitespace replaced so the slug stays one token.
     pub fn slug(&self) -> String {
         let (prefix, id) = match self {
             Self::Approval(id) => ("approval", id.clone()),
             Self::Error(id) => ("error", id.to_string()),
-            Self::Update(label) => ("update", label.clone()),
             Self::Task(id) => ("task", id.to_string()),
         };
 
@@ -108,7 +101,7 @@ impl NotificationUrgency {
         match kind {
             NotificationKind::Error => Self::Error,
             NotificationKind::Approval => Self::Approval,
-            NotificationKind::Update | NotificationKind::Task => Self::Info,
+            NotificationKind::Task => Self::Info,
         }
     }
 }
@@ -121,18 +114,16 @@ pub enum NotificationFilter {
     All,
     Approvals,
     Errors,
-    Updates,
 }
 
 impl NotificationFilter {
-    pub const ALL: [Self; 4] = [Self::All, Self::Approvals, Self::Errors, Self::Updates];
+    pub const ALL: [Self; 3] = [Self::All, Self::Approvals, Self::Errors];
 
     pub fn matches(self, kind: NotificationKind) -> bool {
         match self {
             Self::All => true,
             Self::Approvals => kind == NotificationKind::Approval,
             Self::Errors => kind == NotificationKind::Error,
-            Self::Updates => kind == NotificationKind::Update,
         }
     }
 
@@ -142,7 +133,6 @@ impl NotificationFilter {
             Self::All => "all",
             Self::Approvals => "approvals",
             Self::Errors => "errors",
-            Self::Updates => "updates",
         }
     }
 }
@@ -215,18 +205,10 @@ pub struct LiveApproval {
     pub created_at: DateTime<Utc>,
 }
 
-/// The release the update check found and the user has not skipped.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LiveUpdate {
-    pub label: String,
-    pub checked_at: DateTime<Utc>,
-}
-
 /// The current state of the sources the center does not store.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct NotificationSources {
     pub approvals: Vec<LiveApproval>,
-    pub update: Option<LiveUpdate>,
 }
 
 /// One listed notification.
@@ -402,7 +384,7 @@ impl NotificationCenter {
                     self.tasks.retain(|task| task.task_id != *task_id);
                     self.read.remove(&key);
                 }
-                NotificationKey::Approval(_) | NotificationKey::Update(_) => {
+                NotificationKey::Approval(_) => {
                     self.hidden.insert(key);
                 }
             }
@@ -422,7 +404,7 @@ impl NotificationCenter {
                 self.tasks.retain(|task| task.task_id != *task_id);
                 self.read.remove(&key);
             }
-            NotificationKey::Approval(_) | NotificationKey::Update(_) => {
+            NotificationKey::Approval(_) => {
                 self.hidden.insert(key);
             }
         }
@@ -451,14 +433,6 @@ impl NotificationCenter {
                 &mut entries,
                 NotificationKey::Error(error.correlation_id),
                 error.reported_at,
-            );
-        }
-
-        if let Some(update) = &sources.update {
-            self.push_entry(
-                &mut entries,
-                NotificationKey::Update(update.label.clone()),
-                update.checked_at,
             );
         }
 
@@ -501,9 +475,7 @@ impl NotificationCenter {
             (false, NotificationKind::Approval | NotificationKind::Error) => {
                 NotificationGroup::NeedsYou
             }
-            (false, NotificationKind::Update | NotificationKind::Task) => {
-                NotificationGroup::Updates
-            }
+            (false, NotificationKind::Task) => NotificationGroup::Updates,
         };
 
         entries.push(NotificationEntry {
@@ -542,13 +514,6 @@ mod tests {
         }
     }
 
-    fn update(label: &str) -> LiveUpdate {
-        LiveUpdate {
-            label: label.to_string(),
-            checked_at: at(30),
-        }
-    }
-
     fn keys(snapshot: &NotificationSnapshot) -> Vec<NotificationKey> {
         snapshot
             .entries
@@ -576,108 +541,6 @@ mod tests {
     }
 
     #[test]
-    fn unread_count_covers_every_source() {
-        let mut center = NotificationCenter::new();
-        center.record_error(error(12));
-        center.record_finished_tasks(
-            &[finished_task(TaskKind::Migrate, TaskStatus::Completed)],
-            at(5),
-        );
-
-        let sources = NotificationSources {
-            approvals: vec![approval("a", 4), approval("b", 1)],
-            update: Some(update("0.8.1")),
-        };
-        let snapshot = center.snapshot(&sources);
-
-        assert_eq!(snapshot.unread_count(), 5);
-        assert_eq!(snapshot.count(NotificationFilter::All), 5);
-        assert_eq!(snapshot.count(NotificationFilter::Approvals), 2);
-        assert_eq!(snapshot.count(NotificationFilter::Errors), 1);
-        assert_eq!(snapshot.count(NotificationFilter::Updates), 1);
-    }
-
-    #[test]
-    fn urgency_follows_the_most_urgent_unread_kind() {
-        let mut center = NotificationCenter::new();
-        let mut sources = NotificationSources {
-            approvals: Vec::new(),
-            update: Some(update("0.8.1")),
-        };
-        assert_eq!(
-            center.snapshot(&sources).urgency(),
-            NotificationUrgency::Info
-        );
-
-        sources.approvals.push(approval("a", 3));
-        assert_eq!(
-            center.snapshot(&sources).urgency(),
-            NotificationUrgency::Approval
-        );
-
-        let reported = error(1);
-        let correlation_id = reported.correlation_id;
-        center.record_error(reported);
-        assert_eq!(
-            center.snapshot(&sources).urgency(),
-            NotificationUrgency::Error
-        );
-
-        center.mark_read(NotificationKey::Error(correlation_id));
-        assert_eq!(
-            center.snapshot(&sources).urgency(),
-            NotificationUrgency::Approval
-        );
-    }
-
-    #[test]
-    fn groups_order_needs_you_then_updates_then_earlier() {
-        let mut center = NotificationCenter::new();
-        let older_error = error(20);
-        let newer_error = error(2);
-        let (older_id, newer_id) = (older_error.correlation_id, newer_error.correlation_id);
-        center.record_error(older_error);
-        center.record_error(newer_error);
-
-        let task = finished_task(TaskKind::Export, TaskStatus::Completed);
-        let task_id = task.id;
-        center.record_finished_tasks(&[task], at(60));
-        center.mark_read(NotificationKey::Task(task_id));
-
-        let sources = NotificationSources {
-            approvals: vec![approval("recent", 1), approval("waiting", 4)],
-            update: Some(update("0.8.1")),
-        };
-        let snapshot = center.snapshot(&sources);
-
-        assert_eq!(
-            keys(&snapshot),
-            vec![
-                NotificationKey::Approval("waiting".into()),
-                NotificationKey::Approval("recent".into()),
-                NotificationKey::Error(newer_id),
-                NotificationKey::Error(older_id),
-                NotificationKey::Update("0.8.1".into()),
-                NotificationKey::Task(task_id),
-            ]
-        );
-
-        let groups: Vec<NotificationGroup> =
-            snapshot.entries.iter().map(|entry| entry.group).collect();
-        assert_eq!(
-            groups,
-            vec![
-                NotificationGroup::NeedsYou,
-                NotificationGroup::NeedsYou,
-                NotificationGroup::NeedsYou,
-                NotificationGroup::NeedsYou,
-                NotificationGroup::Updates,
-                NotificationGroup::Earlier,
-            ]
-        );
-    }
-
-    #[test]
     fn read_entries_move_to_earlier_newest_first() {
         let mut center = NotificationCenter::new();
         let old = error(90);
@@ -691,7 +554,6 @@ mod tests {
 
         let sources = NotificationSources {
             approvals: vec![approval("a", 40)],
-            update: None,
         };
         let snapshot = center.snapshot(&sources);
 
@@ -713,23 +575,6 @@ mod tests {
     }
 
     #[test]
-    fn mark_all_read_reads_everything_listed() {
-        let mut center = NotificationCenter::new();
-        center.record_error(error(3));
-        let sources = NotificationSources {
-            approvals: vec![approval("a", 2)],
-            update: Some(update("0.8.1")),
-        };
-
-        center.mark_all_read(&sources);
-        let snapshot = center.snapshot(&sources);
-
-        assert_eq!(snapshot.unread_count(), 0);
-        assert_eq!(snapshot.entries.len(), 3);
-        assert_eq!(snapshot.urgency(), NotificationUrgency::None);
-    }
-
-    #[test]
     fn clear_read_removes_only_read_entries() {
         let mut center = NotificationCenter::new();
         let read_error = error(8);
@@ -742,7 +587,6 @@ mod tests {
 
         let sources = NotificationSources {
             approvals: vec![approval("decided-later", 6), approval("fresh", 1)],
-            update: None,
         };
         center.clear_read(&sources);
         let snapshot = center.snapshot(&sources);
@@ -755,25 +599,6 @@ mod tests {
             ]
         );
         assert!(center.error(read_id).is_none());
-    }
-
-    #[test]
-    fn dismissing_an_update_hides_it_for_the_session() {
-        let mut center = NotificationCenter::new();
-        let sources = NotificationSources {
-            approvals: Vec::new(),
-            update: Some(update("0.8.1")),
-        };
-
-        center.dismiss(NotificationKey::Update("0.8.1".into()));
-
-        assert!(center.snapshot(&sources).is_empty());
-
-        let newer = NotificationSources {
-            approvals: Vec::new(),
-            update: Some(update("0.8.2")),
-        };
-        assert_eq!(center.snapshot(&newer).unread_count(), 1);
     }
 
     #[test]
@@ -816,15 +641,6 @@ mod tests {
                 .len(),
             MAX_RECORDED_ERRORS
         );
-    }
-
-    #[test]
-    fn slugs_are_single_tokens() {
-        assert_eq!(
-            NotificationKey::Update("nightly 1a2b3c".into()).slug(),
-            "update-nightly-1a2b3c"
-        );
-        assert_eq!(NotificationKey::Approval("42".into()).slug(), "approval-42");
     }
 
     #[test]

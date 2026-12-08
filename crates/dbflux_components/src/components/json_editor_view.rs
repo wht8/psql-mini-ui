@@ -263,7 +263,7 @@ impl JsonEditorView {
 
 #[cfg(test)]
 mod tests {
-    use super::{json_status, validate_json};
+    use super::json_status;
 
     #[test]
     fn status_counts_the_lines_of_valid_json() {
@@ -279,41 +279,5 @@ mod tests {
             json_status("{}", Some("bad".to_string())),
             Err("bad".to_string())
         );
-    }
-
-    #[test]
-    fn validate_json_empty_error_matches_translated_catalog() {
-        let error = validate_json("", false).unwrap_err();
-        assert_eq!(
-            error,
-            dbflux_i18n::t!("components.json_editor.empty_error", locale = "en")
-        );
-    }
-
-    #[test]
-    fn validate_json_empty_error_diverges_between_locales() {
-        let en = dbflux_i18n::t!("components.json_editor.empty_error", locale = "en");
-        let es = dbflux_i18n::t!("components.json_editor.empty_error", locale = "es");
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn json_editor_keys_resolve_in_both_locales() {
-        let keys = [
-            "components.json_editor.empty_error",
-            "components.json_editor.format",
-            "components.json_editor.compact",
-            "components.json_editor.cancel",
-            "components.json_editor.save",
-            "components.json_editor.valid.one",
-            "components.json_editor.valid.many",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
     }
 }

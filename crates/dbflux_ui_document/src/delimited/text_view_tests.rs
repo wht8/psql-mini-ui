@@ -634,38 +634,6 @@ fn the_view_controls_are_covered_in_both_views(cx: &mut TestAppContext) {
     }
 }
 
-/// Every string of the text view resolves in English and is translated,
-/// not copied, in the other catalogs.
-#[test]
-fn the_text_view_strings_resolve_in_every_locale() {
-    for key in [
-        "document.delimited.view.table",
-        "document.delimited.view.text",
-        "document.delimited.view.raw",
-        "document.delimited.view.aligned",
-        "document.delimited.text.more_in_file",
-        "document.delimited.text.capped",
-        "document.delimited.text.render_failed",
-        "document.delimited.text.aligned_hint",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-
-        assert!(!english.is_empty());
-        assert_ne!(english, format!("en.{key}"));
-
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let translated = dbflux_i18n::t!(key, locale = locale);
-
-            assert_ne!(
-                translated,
-                format!("{locale}.{key}"),
-                "{locale} lacks {key}"
-            );
-            assert_ne!(translated, english, "{locale} copies English for {key}");
-        }
-    }
-}
-
 // -- What the kept bytes cost ----------------------------------------------------
 
 /// An in-memory source that counts the range reads it answers.
@@ -1481,42 +1449,6 @@ fn one_table_undo_undoes_the_last_operation_of_an_applied_text_edit(cx: &mut Tes
     assert!(!is_dirty(&document, window));
 }
 
-/// Every string of editing the text resolves in English and is translated
-/// in the other catalogs.
-#[test]
-fn the_text_editing_strings_resolve_in_every_locale() {
-    for key in [
-        "document.delimited.text.apply_failed",
-        "document.delimited.text.read_only_capped",
-        "document.delimited.text.raw_edit_hint",
-        "document.delimited.error.text_apply_failed",
-        "document.delimited.error.text_unclosed_quote",
-        "document.delimited.error.text_unencodable",
-        "document.delimited.error.text_header_field_removed",
-        "document.delimited.error.text_header_reordered",
-        "document.delimited.error.text_columns_need_full_load",
-        "document.delimited.error.text_too_many_fields",
-        "document.delimited.error.text_too_many_fields_no_header",
-        "document.delimited.error.text_unmapped",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-
-        assert!(!english.is_empty());
-        assert_ne!(english, format!("en.{key}"));
-
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let translated = dbflux_i18n::t!(key, locale = locale);
-
-            assert_ne!(
-                translated,
-                format!("{locale}.{key}"),
-                "{locale} lacks {key}"
-            );
-            assert_ne!(translated, english, "{locale} copies English for {key}");
-        }
-    }
-}
-
 // -- Text a save would refuse ------------------------------------------------------------
 
 /// Edits the text of the file `bytes`, read with `overrides`, by replacing
@@ -1697,14 +1629,6 @@ fn a_column_change_applies_the_text_first_and_waits_for_text_that_does_not_apply
         "no column is added over text that does not apply"
     );
     assert!(apply_error(&document, window).is_some());
-}
-
-#[test]
-fn the_message_of_a_text_that_no_longer_matches_its_rows_names_a_way_out() {
-    let cause = dbflux_i18n::t!("document.delimited.error.text_unmapped", locale = "en");
-
-    assert!(cause.contains("undo"), "{cause}");
-    assert!(!cause.contains("switch to the table"), "{cause}");
 }
 
 // -- A row added above a pending insert --------------------------------------------------

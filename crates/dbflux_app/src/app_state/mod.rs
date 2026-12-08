@@ -12,8 +12,8 @@ use dbflux_core::observability::{
 };
 use dbflux_core::secrecy::SecretString;
 use dbflux_core::{
-    AuthProfile, CancelToken, Connection, ConnectionHooks, ConnectionProfile, DbDriver, DbError,
-    DbSchemaInfo, DriverKey, EffectiveSettings, ExternalScriptRoot, FetchCollectionChildrenParams,
+    CancelToken, Connection, ConnectionHooks, ConnectionProfile, DbDriver, DbError, DbSchemaInfo,
+    DriverKey, EffectiveSettings, ExternalScriptRoot, FetchCollectionChildrenParams,
     FetchSchemaColumnsParams, FormValues, GeneralSettings, GlobalOverrides, HistoryEntry,
     HookContext, HookPhase, SavedQuery, SchemaColumnInfo, SchemaForeignKeyInfo, SchemaIndexInfo,
     SchemaSnapshot, ScriptsDirectory, SecretStore, SessionFacade, ShutdownPhase, SshTunnelProfile,
@@ -114,10 +114,6 @@ pub struct AppState {
     pub facade: SessionFacade,
     external_driver_diagnostics: HashMap<String, ExternalDriverDiagnostic>,
     general_settings: GeneralSettings,
-    update_settings: crate::updates::UpdateSettings,
-    update_check: crate::updates::UpdateCheckState,
-    #[cfg(feature = "telemetry")]
-    telemetry: Option<crate::telemetry::TelemetryScheduler>,
     driver_overrides: HashMap<DriverKey, GlobalOverrides>,
     driver_settings: HashMap<DriverKey, FormValues>,
     hook_definitions: HashMap<String, EditableGlobalHook>,
@@ -197,84 +193,6 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// Explicit foreground initialization only; constructor/startup neither
-    /// reads endpoint configuration nor constructs a blocking HTTP client.
-    #[cfg(feature = "telemetry")]
-    pub fn initialize_telemetry(
-        &mut self,
-        config: crate::telemetry::TelemetryConfig,
-        now: chrono::DateTime<chrono::Utc>,
-    ) -> Result<(), crate::telemetry::TelemetryError> {
-        self.initialize_telemetry_inner(config, crate::telemetry::BuildIdentity::compiled(), now)
-    }
-
-    /// Test-only seam: the same initialization with a caller-supplied identity,
-    /// so a composition test can drive a scheduler that admits a fixture RC
-    /// build (`BuildIdentity::compiled()` rejects dev versions, which would
-    /// leave every delivery permanently `Skipped(UnsupportedBuild)`). Production
-    /// and telemetry-off builds do not contain this method.
-    #[cfg(all(feature = "telemetry", any(test, feature = "test-support")))]
-    pub fn initialize_telemetry_with_identity(
-        &mut self,
-        config: crate::telemetry::TelemetryConfig,
-        identity: Result<crate::telemetry::BuildIdentity, crate::telemetry::TelemetryError>,
-        now: chrono::DateTime<chrono::Utc>,
-    ) -> Result<(), crate::telemetry::TelemetryError> {
-        self.initialize_telemetry_inner(config, identity, now)
-    }
-
-    #[cfg(feature = "telemetry")]
-    fn initialize_telemetry_inner(
-        &mut self,
-        config: crate::telemetry::TelemetryConfig,
-        identity: Result<crate::telemetry::BuildIdentity, crate::telemetry::TelemetryError>,
-        now: chrono::DateTime<chrono::Utc>,
-    ) -> Result<(), crate::telemetry::TelemetryError> {
-        if self.telemetry.is_none() {
-            self.telemetry = Some(crate::telemetry::TelemetryScheduler::new(
-                self.storage_runtime.telemetry(),
-                config,
-                identity,
-                Arc::new(self.audit_service.clone()),
-                {
-                    let audit = self.audit_service.clone();
-                    let degraded = self.audit_degraded;
-                    Arc::new(move || !degraded && audit.is_enabled())
-                },
-                now,
-            )?);
-        }
-        Ok(())
-    }
-
-    #[cfg(feature = "telemetry")]
-    pub fn telemetry(&self) -> Option<&crate::telemetry::TelemetryScheduler> {
-        self.telemetry.as_ref()
-    }
-
-    /// Capture the source before starting work; failures never fail the user's operation.
-    #[cfg(feature = "telemetry")]
-    pub fn telemetry_usage_source(
-        &mut self,
-        now: chrono::DateTime<chrono::Utc>,
-    ) -> Option<dbflux_core::observability::usage::UsageSource> {
-        if self.audit_degraded || !self.audit_service.is_enabled() {
-            return None;
-        }
-        match self.telemetry.as_mut()?.usage_source(now) {
-            Ok(source) => source,
-            Err(error) => {
-                log::error!("{error}");
-                None
-            }
-        }
-    }
-
-    #[cfg(feature = "telemetry")]
-    pub fn telemetry_mut(&mut self) -> Option<&mut crate::telemetry::TelemetryScheduler> {
-        self.telemetry.as_mut()
-    }
-
     /// Writes secret-kind field values of an auth profile to the OS keyring
     /// under per-field references. The matching SQLite rows store only the
     /// reference.
@@ -2877,65 +2795,6 @@ impl AppState {
         &self.audit_service
     }
 
-    /// The saved telemetry level, or `None` when the optional telemetry
-    /// module is unavailable. UI surfaces use the `TelemetryLevel` re-export
-    /// and must not depend on the protocol crate.
-    #[cfg(feature = "telemetry")]
-    pub fn telemetry_level(&self) -> Option<crate::telemetry::TelemetryLevel> {
-        self.telemetry
-            .as_ref()
-            .map(|scheduler| scheduler.state().level())
-    }
-
-    /// Persists the telemetry level on the storage owner, in the foreground.
-    /// Leaving Basic cancels a queued Basic delivery and Off also cancels a
-    /// queued ping; it never resets the installation identity.
-    #[cfg(feature = "telemetry")]
-    pub fn set_telemetry_level(
-        &mut self,
-        level: crate::telemetry::TelemetryLevel,
-        now: chrono::DateTime<chrono::Utc>,
-    ) -> Result<(), crate::telemetry::TelemetryError> {
-        self.telemetry_mut()
-            .ok_or(crate::telemetry::TelemetryError::Storage)?
-            .set_level(level, now)
-    }
-
-    /// Rotates the installation identity immediately, in the foreground.
-    /// Cancels old-identity pending work; acknowledged build history survives.
-    #[cfg(feature = "telemetry")]
-    pub fn reset_telemetry_install_id(
-        &mut self,
-        now: chrono::DateTime<chrono::Utc>,
-    ) -> Result<(), crate::telemetry::TelemetryError> {
-        self.telemetry_mut()
-            .ok_or(crate::telemetry::TelemetryError::Storage)?
-            .reset(now)
-    }
-
-    /// The installation identifier for display, masked to its first and last
-    /// four hex characters (`a3f9…71c2`). `None` when telemetry is unavailable.
-    #[cfg(feature = "telemetry")]
-    pub fn telemetry_install_id_masked(&self) -> Option<String> {
-        let id = self
-            .telemetry
-            .as_ref()?
-            .state()
-            .install_id()
-            .simple()
-            .to_string();
-        Some(format!("{}…{}", &id[..4], &id[id.len() - 4..]))
-    }
-
-    /// Whether a delivery endpoint is configured: `None` when telemetry is
-    /// unavailable, `Some(false)` means delivery is honestly unavailable.
-    #[cfg(feature = "telemetry")]
-    pub fn telemetry_delivery_configured(&self) -> Option<bool> {
-        self.telemetry
-            .as_ref()
-            .map(crate::telemetry::TelemetryScheduler::endpoint_configured)
-    }
-
     /// Wires the tracing bridge's shared atomics into the audit service so that
     /// `set_log_capture_min_level` can update the bridge threshold at runtime
     /// and `dropped_log_event_count` can report the drop counter.
@@ -3007,29 +2866,6 @@ impl AppState {
 
     pub fn general_settings(&self) -> &GeneralSettings {
         &self.general_settings
-    }
-
-    pub fn update_settings(&self) -> &crate::updates::UpdateSettings {
-        &self.update_settings
-    }
-
-    /// Persists `settings` and, only when the write succeeds, makes them the
-    /// in-memory copy.
-    pub fn set_update_settings(
-        &mut self,
-        settings: crate::updates::UpdateSettings,
-    ) -> Result<(), dbflux_storage::error::StorageError> {
-        crate::updates::save_update_settings(&self.storage_runtime, &settings)?;
-        self.update_settings = settings;
-        Ok(())
-    }
-
-    pub fn update_check(&self) -> &crate::updates::UpdateCheckState {
-        &self.update_check
-    }
-
-    pub fn set_update_check(&mut self, state: crate::updates::UpdateCheckState) {
-        self.update_check = state;
     }
 
     pub fn effective_settings(&self, driver_key: &str) -> EffectiveSettings {
@@ -3710,7 +3546,7 @@ impl AppState {
     }
 
     pub fn profile_uses_connect_pipeline(&self, profile: &ConnectionProfile) -> bool {
-        profile.uses_pipeline() || self.infer_auth_profile_for_connection(profile).is_some()
+        profile.uses_pipeline()
     }
 
     pub fn prepare_pipeline_input(
@@ -3755,8 +3591,7 @@ impl AppState {
 
         let profiles = self.list_auth_profiles();
         let auth_profile = selected_auth_profile_id
-            .and_then(|id| profiles.iter().find(|p| p.id == id && p.enabled).cloned())
-            .or_else(|| self.infer_auth_profile_for_connection(&profile));
+            .and_then(|id| profiles.iter().find(|p| p.id == id && p.enabled).cloned());
         let uses_managed_access = matches!(
             profile.access_kind,
             Some(dbflux_core::access::AccessKind::Managed { .. })
@@ -3877,49 +3712,6 @@ impl AppState {
             access_manager,
             cancel,
         })
-    }
-
-    fn infer_auth_profile_for_connection(
-        &self,
-        profile: &ConnectionProfile,
-    ) -> Option<AuthProfile> {
-        let aws_profile_name = profile.external_auth_profile_name()?.trim();
-
-        if aws_profile_name.is_empty() {
-            return None;
-        }
-
-        if let Some(profile) = self.list_auth_profiles().into_iter().find(|auth_profile| {
-            auth_profile.enabled
-                && auth_profile
-                    .fields
-                    .get("profile_name")
-                    .is_some_and(|name| name == aws_profile_name)
-                && self
-                    .auth_provider_registry
-                    .get(&auth_profile.provider_id)
-                    .is_some_and(|provider| provider.capabilities().login.supported)
-        }) {
-            return Some(profile);
-        }
-
-        self.auth_provider_registry
-            .providers()
-            .filter(|provider| provider.capabilities().login.supported)
-            .flat_map(|provider| provider.detect_importable_profiles())
-            .find(|candidate| {
-                candidate
-                    .fields
-                    .get("profile_name")
-                    .is_some_and(|name| name == aws_profile_name)
-            })
-            .map(|candidate| {
-                AuthProfile::new(
-                    candidate.display_name,
-                    candidate.provider_id,
-                    candidate.fields,
-                )
-            })
     }
 }
 
@@ -4106,9 +3898,6 @@ mod tests {
     };
     use dbflux_driver_ipc::IpcDriver;
 
-    #[cfg(feature = "telemetry")]
-    mod telemetry;
-
     mod target_claims;
 
     #[cfg(feature = "mcp")]
@@ -4168,16 +3957,6 @@ mod tests {
             Self {
                 provider_id: provider_id.into(),
                 importable_profile_name: None,
-            }
-        }
-
-        fn with_importable_profile(
-            provider_id: impl Into<String>,
-            profile_name: impl Into<String>,
-        ) -> Self {
-            Self {
-                provider_id: provider_id.into(),
-                importable_profile_name: Some(profile_name.into()),
             }
         }
     }
@@ -4316,14 +4095,12 @@ mod tests {
     }
 
     #[test]
-    fn build_builtin_drivers_registers_cloudwatch_driver() {
+    fn build_builtin_drivers_registers_only_postgres_and_sqlite() {
         let drivers = AppState::build_builtin_drivers();
 
-        assert!(drivers.contains_key("cloudwatch"));
-
-        let driver = drivers.get("cloudwatch").expect("cloudwatch driver");
-        assert_eq!(driver.metadata().id, "cloudwatch");
-        assert_eq!(driver.display_name(), "CloudWatch Logs");
+        let mut ids: Vec<&str> = drivers.keys().map(String::as_str).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["postgres", "sqlite"]);
     }
 
     #[test]
@@ -4578,100 +4355,6 @@ mod tests {
 
         assert_eq!(selected_auth_profile.id, managed_auth_profile.id);
         assert_eq!(selected_auth_profile.provider_id, "custom-oidc");
-    }
-
-    #[test]
-    fn profile_uses_connect_pipeline_for_importable_aws_sso_profile() {
-        let profile = ConnectionProfile::new(
-            "cloudwatch",
-            DbConfig::CloudWatchLogs {
-                region: "us-east-1".to_string(),
-                profile: Some("example-sso-profile".to_string()),
-                endpoint: None,
-            },
-        );
-
-        let mut state = test_state_with_profiles(HashMap::new(), vec![profile.clone()]);
-        state
-            .auth_provider_registry
-            .register(Arc::new(TestAuthProvider::with_importable_profile(
-                "aws-sso",
-                "example-sso-profile",
-            )));
-
-        assert!(state.profile_uses_connect_pipeline(&profile));
-    }
-
-    #[test]
-    fn build_pipeline_input_infers_importable_aws_sso_profile() {
-        let profile = ConnectionProfile::new(
-            "cloudwatch",
-            DbConfig::CloudWatchLogs {
-                region: "us-east-1".to_string(),
-                profile: Some("example-sso-profile".to_string()),
-                endpoint: None,
-            },
-        );
-
-        let mut state = test_state_with_profiles(HashMap::new(), vec![profile.clone()]);
-        state
-            .auth_provider_registry
-            .register(Arc::new(TestAuthProvider::with_importable_profile(
-                "aws-sso",
-                "example-sso-profile",
-            )));
-
-        let input = state
-            .build_pipeline_input_for_profile(profile, CancelToken::new())
-            .expect("importable AWS SSO profile should build pipeline input");
-
-        let auth_profile = input
-            .auth_profile
-            .expect("pipeline input should include inferred auth profile");
-
-        assert_eq!(auth_profile.name, "example-sso-profile");
-        assert_eq!(auth_profile.provider_id, "aws-sso");
-        assert_eq!(
-            auth_profile.fields.get("profile_name").map(String::as_str),
-            Some("example-sso-profile")
-        );
-        assert!(input.auth_provider.is_some());
-    }
-
-    #[test]
-    fn build_pipeline_input_infers_importable_aws_sso_profile_when_selected_id_is_stale() {
-        let mut profile = ConnectionProfile::new(
-            "cloudwatch",
-            DbConfig::CloudWatchLogs {
-                region: "us-east-1".to_string(),
-                profile: Some("example-sso-profile".to_string()),
-                endpoint: None,
-            },
-        );
-        profile.auth_profile_id = Some(Uuid::new_v4());
-
-        let mut state = test_state_with_profiles(HashMap::new(), vec![profile.clone()]);
-        state
-            .auth_provider_registry
-            .register(Arc::new(TestAuthProvider::with_importable_profile(
-                "aws-sso",
-                "example-sso-profile",
-            )));
-
-        let input = state
-            .build_pipeline_input_for_profile(profile, CancelToken::new())
-            .expect("stale auth profile id should fall back to importable AWS SSO profile");
-
-        let auth_profile = input
-            .auth_profile
-            .expect("pipeline input should include inferred auth profile");
-
-        assert_eq!(auth_profile.provider_id, "aws-sso");
-        assert_eq!(
-            auth_profile.fields.get("profile_name").map(String::as_str),
-            Some("example-sso-profile")
-        );
-        assert!(input.auth_provider.is_some());
     }
 
     // --- Password prompt for profiles that do not save their password ---
@@ -5146,40 +4829,6 @@ mod tests {
             result.iter().any(|p| p.id == reflected_sso.id),
             "reflected profile must appear in union"
         );
-    }
-
-    #[test]
-    #[cfg(feature = "influxdb")]
-    fn influxdb_registration_present_when_feature_enabled() {
-        let drivers = AppState::build_builtin_drivers();
-        assert!(
-            drivers.contains_key("influxdb"),
-            "driver map must contain the 'influxdb' key when the influxdb feature is enabled"
-        );
-
-        let driver = drivers
-            .get("influxdb")
-            .expect("influxdb driver must be registered");
-        let key: String = driver.driver_key();
-        assert_eq!(
-            key, "builtin:influxdb",
-            "driver_key() must be 'builtin:influxdb'"
-        );
-    }
-
-    #[test]
-    #[cfg(feature = "clickhouse")]
-    fn clickhouse_registration_present_when_feature_enabled() {
-        let drivers = AppState::build_builtin_drivers();
-        assert!(
-            drivers.contains_key("clickhouse"),
-            "driver map must contain the 'clickhouse' key when the clickhouse feature is enabled"
-        );
-
-        let driver = drivers
-            .get("clickhouse")
-            .expect("clickhouse driver must be registered");
-        assert_eq!(driver.driver_key(), "builtin:clickhouse");
     }
 
     #[test]

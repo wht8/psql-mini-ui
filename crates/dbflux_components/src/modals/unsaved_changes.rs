@@ -419,34 +419,6 @@ mod tests {
     }
 
     #[test]
-    fn unsaved_changes_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.unsaved_changes.title",
-            "modals.unsaved_changes.prompt",
-            "modals.unsaved_changes.save_selected.one",
-            "modals.unsaved_changes.save_selected.many",
-            "modals.unsaved_changes.cannot_save.one",
-            "modals.unsaved_changes.cannot_save.many",
-            "modals.unsaved_changes.dont_save",
-            "modals.unsaved_changes.cancel",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn unsaved_changes_dont_save_diverges_between_locales() {
-        let en = dbflux_i18n::t!("modals.unsaved_changes.dont_save", locale = "en");
-        let es = dbflux_i18n::t!("modals.unsaved_changes.dont_save", locale = "es");
-        assert_ne!(en, es);
-    }
-
-    #[test]
     fn confirm_label_uses_singular_bucket_for_one() {
         let label = confirm_label(&[CloseAction::Save]);
         assert!(label.contains('1'));

@@ -303,35 +303,6 @@ mod tests {
         assert_eq!(key_type_label(KeyType::Unknown), "?");
     }
 
-    #[test]
-    fn key_type_label_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.key_value.parsing.type.string",
-            "document.key_value.parsing.type.bytes",
-            "document.key_value.parsing.type.hash",
-            "document.key_value.parsing.type.list",
-            "document.key_value.parsing.type.set",
-            "document.key_value.parsing.type.sorted_set",
-            "document.key_value.parsing.type.json",
-            "document.key_value.parsing.type.stream",
-            "document.key_value.parsing.type.unknown",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
     // --- parse_members ---
 
     #[test]

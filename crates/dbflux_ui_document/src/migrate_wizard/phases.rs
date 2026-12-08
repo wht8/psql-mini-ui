@@ -605,50 +605,6 @@ mod tests {
         );
     }
 
-    /// Every `document.migrate_wizard.rail.*` key resolves to a non-empty,
-    /// non-fallback value in both locales — exhaustive over every
-    /// `WizardPhase` variant (no wildcard arm in `label()`).
-    #[test]
-    fn phase_labels_resolve_in_both_locales() {
-        for phase in RAIL_PHASES {
-            for locale in ["en", "es"] {
-                let key = match phase {
-                    WizardPhase::SourceTarget => "document.migrate_wizard.rail.source_target",
-                    WizardPhase::TablesMapping => "document.migrate_wizard.rail.tables_mapping",
-                    WizardPhase::Options => "document.migrate_wizard.rail.options",
-                    WizardPhase::Confirm => "document.migrate_wizard.rail.confirm",
-                    WizardPhase::Run => "document.migrate_wizard.rail.run",
-                };
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    /// Every rail phase label diverges between locales.
-    #[test]
-    fn phase_labels_differ_between_locales() {
-        for phase in RAIL_PHASES {
-            let key = match phase {
-                WizardPhase::SourceTarget => "document.migrate_wizard.rail.source_target",
-                WizardPhase::TablesMapping => "document.migrate_wizard.rail.tables_mapping",
-                WizardPhase::Options => "document.migrate_wizard.rail.options",
-                WizardPhase::Confirm => "document.migrate_wizard.rail.confirm",
-                WizardPhase::Run => "document.migrate_wizard.rail.run",
-            };
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert_ne!(en, es, "{key} must differ between en and es");
-        }
-    }
-
     #[test]
     fn rail_entries_mark_passed_phases_completed_and_only_current_as_current() {
         let entries = rail_entries(WizardPhase::Options);

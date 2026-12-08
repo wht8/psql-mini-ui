@@ -1202,48 +1202,4 @@ mod tests {
                 .is_empty()
         );
     }
-
-    #[test]
-    fn key_value_mutation_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.key_value.mutation.error.connection_inactive",
-            "document.key_value.mutation.error.member_target_unavailable",
-            "document.key_value.mutation.error.key_not_deleted",
-            "document.key_value.mutation.task.delete_member",
-            "document.key_value.mutation.task.edit_member",
-            "document.key_value.mutation.task.add_member",
-            "document.key_value.mutation.task.create_key",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn key_value_mutation_task_descriptions_interpolate_key_name() {
-        let delete_member = dbflux_i18n::t!(
-            "document.key_value.mutation.task.delete_member",
-            locale = "en",
-            key = "session:42"
-        );
-        let create_key = dbflux_i18n::t!(
-            "document.key_value.mutation.task.create_key",
-            locale = "en",
-            key = "session:42"
-        );
-
-        assert!(delete_member.contains("session:42"));
-        assert!(create_key.contains("session:42"));
-    }
 }

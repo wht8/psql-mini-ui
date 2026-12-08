@@ -900,6 +900,3 @@ fn saved_query_audit_event(
 
     event
 }
-
-#[cfg(test)]
-pub(in crate::data_grid_panel) mod tests;

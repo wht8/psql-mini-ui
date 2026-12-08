@@ -28,35 +28,14 @@ impl ThemeSettingGlobal {
         cx.set_global(ThemeSettingGlobal { setting });
     }
 
-    /// Read the active `ThemeSetting`. Falls back to `ThemeSetting::Dark` when
+    /// Read the active `ThemeSetting`. Falls back to `ThemeSetting::Light` when
     /// the global has not been registered.
     pub fn get(cx: &App) -> ThemeSetting {
         cx.try_global::<Self>()
             .map(|global| global.setting)
-            .unwrap_or(ThemeSetting::Dark)
+            .unwrap_or(ThemeSetting::Light)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use gpui::TestAppContext;
-
-    #[gpui::test]
-    fn theme_setting_global_falls_back_to_dark_when_absent(cx: &mut TestAppContext) {
-        cx.update(|cx| {
-            assert_eq!(ThemeSettingGlobal::get(cx), ThemeSetting::Dark);
-        });
-    }
-
-    #[gpui::test]
-    fn theme_setting_global_roundtrips_all_variants(cx: &mut TestAppContext) {
-        cx.update(|cx| {
-            ThemeSettingGlobal::set(cx, ThemeSetting::Light);
-            assert_eq!(ThemeSettingGlobal::get(cx), ThemeSetting::Light);
-
-            ThemeSettingGlobal::set(cx, ThemeSetting::Dark);
-            assert_eq!(ThemeSettingGlobal::get(cx), ThemeSetting::Dark);
-        });
-    }
-}
+mod tests {}

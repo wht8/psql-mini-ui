@@ -85,7 +85,7 @@ impl Connection for StoreConnection {
     }
 
     fn kind(&self) -> dbflux_core::DbKind {
-        dbflux_core::DbKind::AwsSecrets
+        dbflux_core::DbKind::Postgres
     }
 
     fn schema_loading_strategy(&self) -> dbflux_core::SchemaLoadingStrategy {

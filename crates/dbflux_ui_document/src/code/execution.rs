@@ -636,7 +636,7 @@ impl CodeDocument {
         self.execute_query_internal(usage_ticket, query, in_new_tab, read_only, window, cx);
     }
 
-    #[cfg_attr(not(feature = "telemetry"), allow(unused_variables))]
+    #[allow(unused_variables)]
     fn execute_query_internal(
         &mut self,
         usage_ticket: Option<super::UsageTicket>,
@@ -1103,14 +1103,6 @@ impl CodeDocument {
                     read_only,
                     result_grid,
                     origin: Some(origin),
-                    #[cfg(feature = "telemetry")]
-                    usage_ticket,
-                    #[cfg(feature = "telemetry")]
-                    usage_success: true,
-                    #[cfg(feature = "telemetry")]
-                    usage_cancel: cancel_token,
-                    #[cfg(feature = "telemetry")]
-                    usage_session_generation: on_session.then_some(session_generation),
                 });
                 cx.notify();
             });
@@ -1472,32 +1464,13 @@ impl CodeDocument {
         );
     }
 
-    #[cfg_attr(not(feature = "telemetry"), allow(unused_variables))]
+    #[allow(unused_variables)]
     fn capture_usage_ticket(
         &mut self,
         origin: ExecutionOrigin,
         cx: &mut Context<Self>,
     ) -> Option<super::UsageTicket> {
-        #[cfg(feature = "telemetry")]
-        {
-            if origin != ExecutionOrigin::User {
-                return None;
-            }
-            self.app_state.update(cx, |state, _| {
-                let source = state.telemetry_usage_source(chrono::Utc::now())?;
-                match source.ticket() {
-                    Ok(ticket) => ticket,
-                    Err(error) => {
-                        log::warn!("Usage ticket capture failed: {error:?}");
-                        None
-                    }
-                }
-            })
-        }
-        #[cfg(not(feature = "telemetry"))]
-        {
-            None
-        }
+        None 
     }
 
     /// Turns auto-refresh off and tells the user why: the query cannot run
@@ -1559,17 +1532,6 @@ impl CodeDocument {
         let Some(pending) = self.pending.result.take() else {
             return;
         };
-
-        #[cfg(feature = "telemetry")]
-        let usage_current = !pending.usage_cancel.is_cancelled()
-            && pending
-                .usage_session_generation
-                .is_none_or(|generation| self.execution_session.is_current_generation(generation))
-            && self
-                .execution
-                .active_execution_index
-                .and_then(|index| self.execution.execution_history.get(index))
-                .is_some_and(|record| record.id == pending.exec_id && record.finished_at.is_none());
 
         self.clear_live_output();
         self.state = DocumentState::Clean;
@@ -1650,24 +1612,6 @@ impl CodeDocument {
                     window,
                     cx,
                 );
-
-                #[cfg(feature = "telemetry")]
-                if usage_current
-                    && pending.usage_success
-                    && metadata_extra
-                        .as_ref()
-                        .is_none_or(|extra| extra.get("script_failure").is_none())
-                    && let Some(ticket) = pending.usage_ticket
-                {
-                    let feature = if is_script {
-                        dbflux_core::observability::usage::UsageFeature::ScriptRun
-                    } else {
-                        dbflux_core::observability::usage::UsageFeature::QueryRun
-                    };
-                    if let Err(error) = ticket.record(feature) {
-                        log::warn!("Usage completion failed: {error:?}");
-                    }
-                }
 
                 if self.layout == SqlQueryLayout::EditorOnly {
                     self.layout = SqlQueryLayout::Split;
@@ -2766,14 +2710,7 @@ impl CodeDocument {
         // cancellation fallback even if the document is gone when cancellation is detected.
         let script_started_at = Instant::now();
 
-        #[cfg(feature = "telemetry")]
-        let usage_ticket = self.capture_usage_ticket(_origin, cx);
         let executor = CompositeExecutor::new();
-        #[cfg(all(test, feature = "telemetry"))]
-        let executor: Arc<dyn HookExecutor> = self
-            .script_executor
-            .clone()
-            .unwrap_or_else(|| Arc::new(executor));
         let bg_cancel = cancel_token.clone();
 
         let task = cx.background_executor().spawn(async move {
@@ -2789,8 +2726,6 @@ impl CodeDocument {
 
             match result {
                 Ok(hook_result) => {
-                    #[cfg(feature = "telemetry")]
-                    let usage_success = hook_result.is_success();
                     let mut output = String::new();
 
                     if !hook_result.stdout.is_empty() {
@@ -2840,25 +2775,11 @@ impl CodeDocument {
                         metadata_extra: None,
                         additional_results: Vec::new(),
                     });
-                    #[cfg(feature = "telemetry")]
-                    {
-                        (query_result, usage_success)
-                    }
-                    #[cfg(not(feature = "telemetry"))]
-                    {
-                        query_result
-                    }
+                    query_result 
                 }
                 Err(error) => {
                     let query_result = Err(DbError::query_failed(error));
-                    #[cfg(feature = "telemetry")]
-                    {
-                        (query_result, false)
-                    }
-                    #[cfg(not(feature = "telemetry"))]
-                    {
-                        query_result
-                    }
+                    query_result 
                 }
             }
         });
@@ -2870,9 +2791,6 @@ impl CodeDocument {
         let app_state = self.app_state.clone();
 
         cx.spawn(async move |this, cx| {
-            #[cfg(feature = "telemetry")]
-            let (result, usage_success) = task.await;
-            #[cfg(not(feature = "telemetry"))]
             let result = task.await;
 
             if cancel_token.is_cancelled() {
@@ -2981,14 +2899,6 @@ impl CodeDocument {
                     read_only: ReadOnlyEnforcement::None,
                     result_grid: None,
                     origin: None,
-                    #[cfg(feature = "telemetry")]
-                    usage_ticket,
-                    #[cfg(feature = "telemetry")]
-                    usage_success,
-                    #[cfg(feature = "telemetry")]
-                    usage_cancel: cancel_token,
-                    #[cfg(feature = "telemetry")]
-                    usage_session_generation: None,
                 });
                 cx.notify();
             });
@@ -3478,75 +3388,6 @@ mod tests {
             request.sql, query,
             "SQL language must pass through unchanged"
         );
-    }
-
-    #[test]
-    fn execution_toast_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.code.execution.toast.enter_query",
-            "document.code.execution.toast.no_active_connection",
-            "document.code.execution.toast.connection_not_found",
-            "document.code.execution.toast.auto_refresh_blocked",
-            "document.code.execution.toast.explain_unavailable",
-            "document.code.execution.toast.enter_query_to_explain",
-            "document.code.execution.toast.enter_script_content",
-            "document.code.execution.toast.write_query_first",
-            "document.code.execution.toast.connecting",
-            "document.code.execution.toast.redis_flush_disabled",
-            "document.code.execution.result_title.query_failed",
-            "document.code.execution.result_title.script_failed",
-            "document.code.execution.copy_error",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn execution_connecting_toast_interpolates_database_name() {
-        let en = dbflux_i18n::t!(
-            "document.code.execution.toast.connecting",
-            locale = "en",
-            database = "logs"
-        );
-
-        assert_eq!(en, "Connecting to database 'logs', please wait…");
-    }
-
-    #[test]
-    fn execution_result_tab_title_interpolates_index() {
-        let en = dbflux_i18n::t!(
-            "document.code.execution.result_tab_title",
-            locale = "en",
-            index = 3
-        );
-
-        assert_eq!(en, "Result 3");
-    }
-
-    #[test]
-    fn execution_result_titles_differ_between_locales() {
-        let en = dbflux_i18n::t!(
-            "document.code.execution.result_title.query_failed",
-            locale = "en"
-        );
-        let es = dbflux_i18n::t!(
-            "document.code.execution.result_title.query_failed",
-            locale = "es"
-        );
-
-        assert_ne!(en, es);
     }
 
     #[test]

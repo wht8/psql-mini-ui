@@ -1,5 +1,5 @@
-//! The Settings > Appearance page: theme, density, language, fonts and
-//! scrollbar visibility.
+//! The Settings > Appearance page: accent, density, fonts and scrollbar
+//! visibility.
 //!
 //! It is a view of the same stored `GeneralSettings` the General page edits, so
 //! it reuses [`GeneralSection`]'s rows, controls and save path and only picks
@@ -20,11 +20,10 @@ use gpui_component::ActiveTheme;
 /// Side of the square swatch showing an accent.
 const ACCENT_SWATCH: Rems = ui(20.0);
 
-/// One of the two accent fields of the Accent color row: the accent of the
-/// Dark palette and the accent of the Light palette.
+/// The accent field of the Accent color row: the accent of the Light palette,
+/// the only palette this fork ships.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum AccentField {
-    Dark,
     Light,
 }
 
@@ -39,11 +38,10 @@ pub(super) enum AccentEntry {
 }
 
 impl AccentField {
-    const ALL: [Self; 2] = [Self::Dark, Self::Light];
+    const ALL: [Self; 1] = [Self::Light];
 
     pub(super) fn from_row(row: GeneralFormRow) -> Option<Self> {
         match row {
-            GeneralFormRow::AccentDark => Some(Self::Dark),
             GeneralFormRow::AccentLight => Some(Self::Light),
             _ => None,
         }
@@ -51,28 +49,24 @@ impl AccentField {
 
     fn row(self) -> GeneralFormRow {
         match self {
-            Self::Dark => GeneralFormRow::AccentDark,
             Self::Light => GeneralFormRow::AccentLight,
         }
     }
 
     fn caption(self) -> String {
         match self {
-            Self::Dark => dbflux_i18n::t!("settings.general.appearance.accent.dark"),
             Self::Light => dbflux_i18n::t!("settings.general.appearance.accent.light"),
         }
     }
 
     fn reset_id(self) -> &'static str {
         match self {
-            Self::Dark => "accent-reset-dark",
             Self::Light => "accent-reset-light",
         }
     }
 
     fn swatch_id(self) -> &'static str {
         match self {
-            Self::Dark => "accent-swatch-dark",
             Self::Light => "accent-swatch-light",
         }
     }
@@ -91,11 +85,8 @@ impl GeneralSection {
     /// Rows of the Appearance page, in display order.
     pub(super) fn appearance_form_rows() -> Vec<GeneralFormRow> {
         vec![
-            GeneralFormRow::Theme,
-            GeneralFormRow::AccentDark,
             GeneralFormRow::AccentLight,
             GeneralFormRow::Style,
-            GeneralFormRow::Language,
             GeneralFormRow::UiFontFamily,
             GeneralFormRow::UiFontSize,
             GeneralFormRow::EditorFontFamily,
@@ -125,7 +116,6 @@ impl GeneralSection {
 
     fn accent_input(&self, field: AccentField) -> &Entity<InputState> {
         match field {
-            AccentField::Dark => &self.input_accent_dark,
             AccentField::Light => &self.input_accent_light,
         }
     }
@@ -134,7 +124,6 @@ impl GeneralSection {
         let saved = self.app_state.read(cx).general_settings();
 
         match field {
-            AccentField::Dark => saved.accent_dark,
             AccentField::Light => saved.accent_light,
         }
     }
@@ -197,38 +186,34 @@ impl GeneralSection {
         true
     }
 
-    /// Reads both accent fields, or reports the first invalid one under its
-    /// field and returns `None`: nothing is saved with an invalid color.
-    fn read_accents(
+    /// Reads the accent field, or reports it as invalid and returns `None`:
+    /// nothing is saved with an invalid color.
+    fn read_accent(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<(Option<AccentColor>, Option<AccentColor>)> {
-        let mut accents = [None, None];
+    ) -> Option<Option<AccentColor>> {
+        let field = AccentField::Light;
 
-        for (slot, field) in accents.iter_mut().zip(AccentField::ALL) {
-            match self.accent_entry(field, cx) {
-                AccentEntry::Palette => {}
-                AccentEntry::Custom(color) => *slot = Some(color),
-                AccentEntry::Invalid => {
-                    self.reject_field(
-                        field.row(),
-                        dbflux_i18n::t!("settings.general.appearance.accent.error"),
-                        window,
-                        cx,
-                    );
-                    return None;
-                }
+        match self.accent_entry(field, cx) {
+            AccentEntry::Palette => Some(None),
+            AccentEntry::Custom(color) => Some(Some(color)),
+            AccentEntry::Invalid => {
+                self.reject_field(
+                    field.row(),
+                    dbflux_i18n::t!("settings.general.appearance.accent.error"),
+                    window,
+                    cx,
+                );
+                None
             }
         }
-
-        Some((accents[0], accents[1]))
     }
 
     /// Validates the three font sizes and saves the Appearance fields. A
     /// rejected size is reported under its field and nothing is saved.
     pub(super) fn save_appearance_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((accent_dark, accent_light)) = self.read_accents(window, cx) else {
+        let Some(accent_light) = self.read_accent(window, cx) else {
             return;
         };
 
@@ -260,7 +245,6 @@ impl GeneralSection {
             return;
         };
 
-        self.gen_settings.accent_dark = accent_dark;
         self.gen_settings.accent_light = accent_light;
         self.gen_settings.ui_font_size = ui_font_size;
         self.gen_settings.editor_font_size = editor_font_size;
@@ -270,7 +254,6 @@ impl GeneralSection {
     }
 
     pub(super) fn render_appearance_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme_index = Self::theme_index(self.gen_settings.theme);
         let style_index = Self::style_index(self.gen_settings.style);
         let scrollbars_index =
             Self::scrollbar_visibility_index(self.gen_settings.scrollbar_visibility);
@@ -284,16 +267,6 @@ impl GeneralSection {
             div()
                 .flex()
                 .flex_col()
-                .child(self.render_gen_segmented(
-                    dbflux_i18n::t!("settings.general.theme.label"),
-                    Some(dbflux_i18n::t!("settings.general.theme.help")),
-                    Self::theme_items(),
-                    theme_index,
-                    GeneralFormRow::Theme,
-                    "theme",
-                    |this, index| this.gen_settings.theme = Self::theme_for_index(index),
-                    cx,
-                ))
                 .child(self.render_accent_row(cx))
                 .child(self.render_gen_segmented(
                     dbflux_i18n::t!("settings.general.style.label"),
@@ -303,13 +276,6 @@ impl GeneralSection {
                     GeneralFormRow::Style,
                     "density",
                     |this, index| this.gen_settings.style = Self::style_for_index(index),
-                    cx,
-                ))
-                .child(self.render_gen_dropdown(
-                    dbflux_i18n::t!("settings.general.language.label"),
-                    Some(dbflux_i18n::t!("settings.general.language.notice")),
-                    self.dropdown_language.clone(),
-                    GeneralFormRow::Language,
                     cx,
                 ))
                 .child(self.render_gen_font_family(

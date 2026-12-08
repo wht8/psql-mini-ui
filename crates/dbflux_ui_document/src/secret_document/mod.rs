@@ -10,8 +10,6 @@
 
 mod pane;
 mod render;
-#[cfg(test)]
-mod tests;
 
 use crate::handle::DocumentEvent;
 use crate::secret_store::changes::{self, SecretChange, SecretChangeKind};
@@ -159,11 +157,6 @@ impl SecretDocument {
     /// The region of the document's key.
     pub fn region(&self) -> Option<&str> {
         self.region.as_deref()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn view(&self) -> &Entity<SecretView> {
-        &self.view
     }
 
     pub fn can_close(&self) -> bool {

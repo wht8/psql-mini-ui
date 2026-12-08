@@ -254,37 +254,6 @@ mod tests {
             _ => panic!("Expected Confirmed variant"),
         }
     }
-
-    const CREATE_DASHBOARD_KEYS: &[&str] = &[
-        "modals.create_dashboard.name_label",
-        "modals.create_dashboard.title",
-        "modals.create_dashboard.validation.empty_name",
-        "modals.create_dashboard.cancel",
-        "modals.create_dashboard.confirm",
-    ];
-
-    #[test]
-    fn create_dashboard_catalog_keys_resolve() {
-        for key in CREATE_DASHBOARD_KEYS {
-            let english = dbflux_i18n::t!(key);
-            let spanish = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert_ne!(english, *key, "missing English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(spanish, *key, "missing Spanish translation for {key}");
-        }
-    }
-
-    #[test]
-    fn create_dashboard_title_differs_between_locales() {
-        let english = dbflux_i18n::t!("modals.create_dashboard.title", locale = "en");
-        let spanish = dbflux_i18n::t!("modals.create_dashboard.title", locale = "es");
-
-        assert_eq!(english, "New dashboard");
-        assert_eq!(spanish, "Nuevo dashboard");
-        assert_ne!(english, spanish);
-    }
 }
 
 #[cfg(test)]

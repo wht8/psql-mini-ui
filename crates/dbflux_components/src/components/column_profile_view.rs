@@ -1839,56 +1839,6 @@ mod tests {
         assert_eq!(table_order, vec![0, 1, 2, 3]);
     }
 
-    #[test]
-    fn profile_view_keys_resolve_in_every_locale() {
-        let keys = [
-            "components.column_profile.filter_placeholder",
-            "components.column_profile.sort.table_order",
-            "components.column_profile.sort.size",
-            "components.column_profile.sort.name",
-            "components.column_profile.source.file_footer",
-            "components.column_profile.header.column",
-            "components.column_profile.header.on_disk",
-            "components.column_profile.header.share",
-            "components.column_profile.header.distinct",
-            "components.column_profile.header.nulls",
-            "components.column_profile.header.distribution",
-            "components.column_profile.footer.counts",
-            "components.column_profile.footer.hint",
-            "components.column_profile.loading",
-            "components.column_profile.empty",
-            "components.column_profile.no_match",
-            "components.column_profile.error_title",
-            "components.column_profile.badge.sort_key",
-            "components.column_profile.badge.partition_key",
-        ];
-
-        // "Codec" and "Ratio" read the same as English in some catalogs, so
-        // only their English text is checked.
-        let english_only_keys = [
-            "components.column_profile.header.codec",
-            "components.column_profile.header.ratio",
-        ];
-
-        for key in keys.iter().chain(&english_only_keys) {
-            let english = dbflux_i18n::t!(key, locale = "en");
-            assert!(
-                !english.is_empty() && !english.ends_with(key),
-                "en misses {key}"
-            );
-        }
-
-        for key in keys {
-            let english = dbflux_i18n::t!(key, locale = "en");
-
-            // A key missing from a catalog falls back to English.
-            for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-                let text = dbflux_i18n::t!(key, locale = locale);
-                assert_ne!(text, english, "{locale} misses {key}");
-            }
-        }
-    }
-
     #[gpui::test]
     fn a_narrow_columns_view_scrolls_to_the_last_column(cx: &mut TestAppContext) {
         let (_owner, window) = setup(Some(four_columns()), cx);

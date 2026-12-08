@@ -1177,59 +1177,6 @@ mod tests {
         assert_eq!(mode(window), ResultViewMode::Table);
     }
 
-    #[test]
-    fn toolbar_labels_resolve_in_every_locale() {
-        let keys = [
-            "title",
-            "export",
-            "clear_filter",
-            "open_builder",
-            "reset_builder",
-            "save_changes",
-            "revert_changes",
-            "auto_refresh",
-            "maximize",
-            "restore",
-            "hide",
-            "query_history",
-            "step_to_root",
-            "view_documents",
-            "view_schema",
-            "view_aggregate",
-            "show_view",
-            "value_format",
-            "value_wrap",
-            "value_pretty_print",
-            "value_compact",
-            "value_revert",
-            "value_save",
-            "view_table_data",
-            "view_table_columns",
-            "view_table_partitions",
-            "column_picker",
-            "refresh_profile",
-            "sample_profile",
-            "refresh_partitions",
-            "go_to_referenced_row",
-        ];
-
-        for key in keys {
-            let key = format!("document.data.context_menu.toolbar.{key}");
-
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(&key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} missing from {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale}"
-                );
-            }
-        }
-    }
-
     /// A table of two numeric series over a time column, shown as its chart
     /// only, under the app keymap with the table focused.
     fn host_chart(

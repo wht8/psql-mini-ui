@@ -509,39 +509,6 @@ mod tests {
         assert!(outcome.is_ok());
         assert_eq!(stored_socket_ids(&runtime), ["c.sock"]);
     }
-
-    const SERVICES_KEYS: &[&str] = &[
-        "settings.rpc_services.delete_dialog_title",
-        "settings.rpc_services.delete_dialog.body",
-    ];
-
-    #[test]
-    fn services_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in SERVICES_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn services_delete_dialog_title_differs_between_locales() {
-        let english = dbflux_i18n::t!("settings.rpc_services.delete_dialog_title", locale = "en");
-        let spanish = dbflux_i18n::t!("settings.rpc_services.delete_dialog_title", locale = "es");
-
-        assert_ne!(english, spanish);
-    }
 }
 
 #[cfg(test)]

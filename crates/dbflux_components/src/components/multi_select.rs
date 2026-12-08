@@ -8,24 +8,6 @@ pub use bolt::controls::{MultiSelect, MultiSelectChanged};
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn multi_select_keys_resolve_in_both_locales() {
-        let keys = [
-            "controls.multi_select.placeholder",
-            "controls.multi_select.clear_all",
-            "controls.multi_select.summary_all",
-            "controls.multi_select.summary_count",
-            "controls.multi_select.more.one",
-            "controls.multi_select.more.many",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
 
     /// Keyboard tests against a real window, with the `Dropdown` keys the
     /// app keymap binds (see `bind_dropdown_keys_for_tests`).

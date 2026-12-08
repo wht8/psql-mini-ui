@@ -2174,18 +2174,6 @@ encryption = "none"
         let variants: &[(DbKind, &str, &str)] = &[
             (DbKind::Postgres, "Postgres", "postgres"),
             (DbKind::SQLite, "SQLite", "sqlite"),
-            (DbKind::MySQL, "MySQL", "mysql"),
-            (DbKind::MariaDB, "MariaDB", "mariadb"),
-            (DbKind::MongoDB, "MongoDB", "mongodb"),
-            (DbKind::Redis, "Redis", "redis"),
-            (DbKind::DynamoDB, "DynamoDB", "dynamodb"),
-            (DbKind::CloudWatchLogs, "CloudWatchLogs", "cloudwatch"),
-            (DbKind::InfluxDB, "InfluxDB", "influxdb"),
-            (DbKind::SqlServer, "SqlServer", "mssql"),
-            (DbKind::Redshift, "Redshift", "redshift"),
-            (DbKind::S3, "S3", "s3"),
-            (DbKind::ClickHouse, "ClickHouse", "clickhouse"),
-            (DbKind::Turso, "Turso", "turso"),
         ];
 
         for (expected, kind_str, driver_id) in variants {
@@ -2516,44 +2504,6 @@ encryption = "none"
     // -----------------------------------------------------------------------
     // apply() — kind from bundle (#3)
     // -----------------------------------------------------------------------
-
-    /// A bundle entry with kind = "MySQL" must produce a profile whose kind() is MySQL,
-    /// not Postgres (which was the hardcoded DbConfig::External kind before this fix).
-    #[test]
-    fn apply_connection_kind_matches_bundle_kind() {
-        let local_id = "conn-mysql-kind";
-        let mut entry = make_connection_entry(local_id);
-        entry.driver_id = "mysql".to_string();
-        entry.kind = Some("MySQL".to_string());
-
-        let mut bundle = empty_bundle(EncryptionMode::None);
-        bundle.connections.push(entry);
-
-        let parsed = crate::ParsedBundle {
-            bundle,
-            decrypted_secrets: None,
-        };
-
-        let import_plan = plan(&parsed, &empty_dest());
-        let choices = ResolutionChoices::default();
-        let actions = apply(&parsed, &import_plan, &choices).expect("apply");
-
-        let conn = actions.connections.first().expect("one connection");
-
-        // The DbConfig::External kind must NOT be Postgres.
-        if let dbflux_core::DbConfig::External { kind, .. } = &conn.config {
-            assert_ne!(
-                *kind,
-                dbflux_core::DbKind::Postgres,
-                "External config kind must not be Postgres for a MySQL bundle entry"
-            );
-            assert_eq!(
-                *kind,
-                dbflux_core::DbKind::MySQL,
-                "External config kind must be MySQL"
-            );
-        }
-    }
 
     // -----------------------------------------------------------------------
     // apply() — AWS ref not in dest returns None auth_profile_id (#6)
@@ -3350,59 +3300,5 @@ encryption = "none"
             "SSH password must be written exactly once; got {} writes",
             ssh_writes.len()
         );
-    }
-
-    #[test]
-    fn turso_import_uses_serde_kind_and_only_rekeys_opted_in_secrets() {
-        let local_id = "turso";
-        let mut connection = make_connection_entry(local_id);
-        connection.driver_id = "turso".to_string();
-        connection.kind = Some("Turso".to_string());
-        connection.fields =
-            HashMap::from([("url".to_string(), "https://example.turso.io".to_string())]);
-
-        let mut bundle = empty_bundle(EncryptionMode::None);
-        bundle.connections.push(connection.clone());
-        let parsed = crate::ParsedBundle {
-            bundle,
-            decrypted_secrets: None,
-        };
-        let actions = apply(
-            &parsed,
-            &plan(&parsed, &empty_dest()),
-            &ResolutionChoices::default(),
-        )
-        .expect("import URL-only Turso profile");
-        assert!(actions.secret_writes.is_empty());
-        let imported = actions
-            .connections
-            .first()
-            .expect("one imported connection");
-        assert!(matches!(
-            imported.config,
-            dbflux_core::DbConfig::External {
-                kind: dbflux_core::DbKind::Turso,
-                ..
-            }
-        ));
-
-        let mut encrypted_bundle = empty_bundle(EncryptionMode::AgePassphrase);
-        encrypted_bundle.connections.push(connection);
-        let encrypted = crate::ParsedBundle {
-            bundle: encrypted_bundle,
-            decrypted_secrets: Some(HashMap::from([(
-                format!("conn:{local_id}:password"),
-                "turso-token".to_string(),
-            )])),
-        };
-        let actions = apply(
-            &encrypted,
-            &plan(&encrypted, &empty_dest()),
-            &ResolutionChoices::default(),
-        )
-        .expect("import opted-in Turso secret");
-        assert_eq!(actions.secret_writes.len(), 1);
-        let (secret_ref, _) = actions.secret_writes.first().expect("one secret write");
-        assert!(secret_ref.starts_with("dbflux:conn:"));
     }
 }

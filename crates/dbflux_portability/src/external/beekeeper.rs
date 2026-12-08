@@ -229,31 +229,6 @@ fn map_row(
             DbKind::Postgres,
         ),
 
-        "mysql" | "mariadb" => {
-            let kind = if connection_type == "mariadb" {
-                DbKind::MariaDB
-            } else {
-                DbKind::MySQL
-            };
-            (
-                DbConfig::MySQL {
-                    use_uri: false,
-                    uri: None,
-                    host: host.ok_or_else(|| "missing required field 'host'".to_string())?,
-                    port: port.unwrap_or(3306),
-                    user: username.unwrap_or_default(),
-                    database,
-                    ssl_mode: None,
-                    ssl_root_cert_path: None,
-                    ssl_client_cert_path: None,
-                    ssl_client_key_path: None,
-                    ssh_tunnel: None,
-                    ssh_tunnel_profile_id: None,
-                },
-                kind,
-            )
-        }
-
         "sqlite" => {
             let path = database
                 .or(socket_path)
@@ -266,65 +241,6 @@ fn map_row(
                 DbKind::SQLite,
             )
         }
-
-        "sqlserver" => (
-            DbConfig::SqlServer {
-                use_uri: false,
-                uri: None,
-                host: host.ok_or_else(|| "missing required field 'host'".to_string())?,
-                port: port.unwrap_or(1433),
-                user: username.unwrap_or_default(),
-                database,
-                instance: None,
-                ssl_mode: None,
-                trust_server_certificate: false,
-                ssl_root_cert_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-            },
-            DbKind::SqlServer,
-        ),
-
-        "mongodb" => (
-            DbConfig::MongoDB {
-                use_uri: false,
-                uri: None,
-                host: host.ok_or_else(|| "missing required field 'host'".to_string())?,
-                port: port.unwrap_or(27017),
-                user: username,
-                database,
-                auth_database: None,
-                ssl_mode: None,
-                ssl_root_cert_path: None,
-                ssl_client_cert_path: None,
-                ssl_client_key_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-            },
-            DbKind::MongoDB,
-        ),
-
-        "redis" => (
-            DbConfig::Redis {
-                use_uri: false,
-                uri: None,
-                host: host.ok_or_else(|| "missing required field 'host'".to_string())?,
-                port: port.unwrap_or(6379),
-                user: username,
-                database: None,
-                tls: false,
-                ssl_mode: None,
-                ssl_root_cert_path: None,
-                ssl_client_cert_path: None,
-                ssl_client_key_path: None,
-                ssh_tunnel: None,
-                ssh_tunnel_profile_id: None,
-                topology: None,
-                sentinel_master_name: None,
-                additional_nodes: None,
-            },
-            DbKind::Redis,
-        ),
 
         other => return Err(format!("unsupported connectionType '{other}'")),
     };
@@ -430,10 +346,10 @@ mod tests {
     #[test]
     fn encrypted_password_still_imports_connection_with_secret_skip() {
         let file = seed_db(&[(
-            "Demo MySQL",
-            "mysql",
+            "Demo Postgres",
+            "postgresql",
             "db.example.invalid",
-            3306,
+            5432,
             "demo",
             "app",
             "{\"iv\":\"...\",\"ciphertext\":\"...\"}",

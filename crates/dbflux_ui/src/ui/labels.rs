@@ -597,7 +597,6 @@ mod tests {
         charts_instance_overview_create_editable_failed_message,
         charts_instance_overview_created_editable_message, charts_instance_overview_editable_name,
         charts_instance_overview_no_dashboard_message, connections_disconnecting_message,
-        connections_edit_window_title, connections_manager_window_title,
         connections_no_active_connection_message, connections_refresh_schema_failed_message,
         connections_refreshing_schema_message, documents_default_title, documents_new_query_name,
         documents_no_active_connection_message, documents_save_session_failed_message,
@@ -614,96 +613,6 @@ mod tests {
         workspace_delete_selected_message, workspace_drop_object_message,
     };
     use dbflux_core::{ShutdownPhase, TaskKind, TaskSnapshot};
-
-    const WORKSPACE_CATALOG_KEYS: &[&str] = &[
-        "workspace.background_tasks",
-        "workspace.empty_documents",
-        "workspace.empty_hint",
-        "workspace.hint.new_query",
-        "workspace.hint.command_palette",
-        "workspace.hint.open",
-        "workspace.hint.new_connection",
-        "workspace.mcp_approvals",
-        "workspace.event_streams",
-        "workspace.action.delete",
-        "workspace.action.drop",
-        "workspace.action.delete_folder",
-        "workspace.action.delete_connection",
-        "workspace.action.cancel",
-        "workspace.confirm.delete_selected",
-        "workspace.confirm.drop_object",
-        "workspace.confirm.delete_folder",
-        "workspace.confirm.delete_connection",
-        "workspace.default_object_type",
-    ];
-
-    const STATUS_BAR_AND_SHELL_CATALOG_KEYS: &[&str] = &[
-        "status_bar.disconnected",
-        "status_bar.tasks_label",
-        "status_bar.tasks_running.one",
-        "status_bar.tasks_running.many",
-        "tasks_panel.empty",
-        "tasks_panel.output_truncated",
-        "tasks_panel.show_output",
-        "tasks_panel.hide_output",
-        "tasks_panel.collapse",
-        "shutdown.signal_sent",
-        "shutdown.cancelling_tasks",
-        "shutdown.closing_connections",
-        "shutdown.flushing_logs",
-        "shutdown.complete",
-        "shutdown.failed",
-    ];
-
-    #[test]
-    fn workspace_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in WORKSPACE_CATALOG_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn status_bar_and_shell_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in STATUS_BAR_AND_SHELL_CATALOG_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn workspace_background_tasks_differs_between_locales() {
-        let english = dbflux_i18n::t!("workspace.background_tasks", locale = "en");
-        let spanish = dbflux_i18n::t!("workspace.background_tasks", locale = "es");
-
-        assert_eq!(english, "Background Tasks");
-        assert_eq!(spanish, "Tareas en segundo plano");
-        assert_ne!(english, spanish);
-    }
 
     #[test]
     fn tasks_running_label_uses_singular_and_plural_forms() {
@@ -778,75 +687,6 @@ mod tests {
         assert_ne!(one, many, "the singular and plural forms must differ");
     }
 
-    const WORKSPACE_ACTIONS_CATALOG_KEYS: &[&str] = &[
-        "connections.window.manager_title",
-        "connections.window.edit_title",
-        "connections.toast.disconnecting",
-        "connections.toast.no_active_connection",
-        "connections.toast.refreshing_schema",
-        "connections.error.refresh_schema_failed",
-        "scripts.dialog.title",
-        "scripts.dialog.filter.sql",
-        "scripts.dialog.filter.javascript_mongodb",
-        "scripts.dialog.filter.redis",
-        "scripts.dialog.filter.delimited",
-        "scripts.dialog.filter.all_files",
-        "scripts.error.read_file_failed",
-        "audit.toast.mcp_governance_persisted",
-        "audit.error.open_viewer_failed",
-        "audit.error.persist_mcp_governance_failed",
-        "documents.toast.no_active_connection_for.table",
-        "documents.toast.no_active_connection_for.collection",
-        "documents.toast.no_active_connection_for.event_source",
-        "documents.toast.no_active_connection_for.key_value_db",
-        "documents.toast.no_active_connection_for.object_storage_account",
-        "documents.toast.no_active_connection_for.bucket",
-        "documents.toast.no_active_connection_for.object",
-        "documents.default_title",
-        "documents.new_query_name",
-        "documents.toast.schema_diff_opened",
-        "documents.error.write_initial_script_failed",
-        "documents.error.save_session_failed",
-        "settings.action.default_connection_name",
-        "charts.instance_overview.toast.no_dashboard_defined",
-        "charts.instance_overview.toast.created_editable",
-        "charts.instance_overview.editable_name",
-        "charts.instance_overview.error.create_editable_failed",
-    ];
-
-    #[test]
-    fn workspace_actions_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in WORKSPACE_ACTIONS_CATALOG_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn connections_manager_and_edit_window_titles_differ_between_locales() {
-        let manager_en = dbflux_i18n::t!("connections.window.manager_title", locale = "en");
-        let manager_es = dbflux_i18n::t!("connections.window.manager_title", locale = "es");
-        assert_ne!(manager_en, manager_es);
-        assert_eq!(manager_en, connections_manager_window_title());
-
-        let edit_en = dbflux_i18n::t!("connections.window.edit_title", locale = "en");
-        let edit_es = dbflux_i18n::t!("connections.window.edit_title", locale = "es");
-        assert_ne!(edit_en, edit_es);
-        assert_eq!(edit_en, connections_edit_window_title());
-    }
-
     #[test]
     fn connections_disconnecting_message_embeds_name() {
         let message = connections_disconnecting_message("prod-db");
@@ -857,38 +697,6 @@ mod tests {
     fn connections_no_active_connection_and_refreshing_schema_messages_resolve() {
         assert!(!connections_no_active_connection_message().is_empty());
         assert!(!connections_refreshing_schema_message().is_empty());
-    }
-
-    #[test]
-    fn workspace_dispatch_toast_keys_resolve_in_every_locale() {
-        let keys = [
-            "connections.toast.export_from_menu",
-            "connections.toast.export_from_menu_body",
-            "charts.error.import_unsupported",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} did not resolve in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-
-        assert_eq!(
-            dbflux_i18n::t!("connections.toast.export_from_menu", locale = "en"),
-            "Export a connection from its menu"
-        );
-        assert_ne!(
-            dbflux_i18n::t!("connections.toast.export_from_menu", locale = "en"),
-            dbflux_i18n::t!("connections.toast.export_from_menu", locale = "es")
-        );
     }
 
     #[test]
@@ -1029,47 +837,6 @@ mod tests {
     fn select_dump_analyzer_single_match_reports_not_multiple() {
         let analyzers: &[(&str, &[&str])] = &[("Analyzer A", &["rdb"]), ("Analyzer B", &["dump"])];
         assert_eq!(select_dump_analyzer(analyzers, "dump"), Some((1, false)));
-    }
-
-    #[test]
-    fn task_panel_keys_resolve_in_every_locale() {
-        let keys = [
-            "tasks_panel.cancelling_count",
-            "tasks_panel.cancelling_badge",
-            "tasks_panel.cancelling_reason_query",
-            "tasks_panel.cancelling_reason",
-            "tasks_panel.stage_waiting",
-            "tasks_panel.stage_not_started",
-            "tasks_panel.stage_cancelled",
-            "tasks_panel.stage_failed",
-            "tasks_panel.cancelled_with_stages",
-            "tasks_panel.cancelled_with_stages_stopped",
-            "tasks_panel.kind_with_database",
-            "tasks_panel.kind.query",
-            "tasks_panel.kind.mcp",
-            "tasks_panel.kind_mcp_tool",
-            "tasks_panel.mcp_client_details",
-            "tasks_panel.mcp_point_of_no_return",
-            "tasks_panel.mcp_cancel_not_tracked",
-            "tasks_panel.mcp_execution_failed",
-            "tasks_panel.mcp_execution_failed_after_cancel",
-            "tasks_panel.mcp_cancel_already_finished",
-            "tasks_panel.mcp_execution_lost",
-            "tasks_panel.kind.test_connection",
-            "tasks_panel.kind.hook_post_disconnect",
-            "status_bar.tasks_cancelling",
-        ];
-
-        for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-            for key in keys {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty() && value != key,
-                    "{key} is missing from {locale}"
-                );
-            }
-        }
     }
 
     fn snapshot(kind: TaskKind, description: &str, database: Option<&str>) -> TaskSnapshot {

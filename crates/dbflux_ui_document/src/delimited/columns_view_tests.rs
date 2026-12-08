@@ -437,30 +437,6 @@ fn the_columns_view_controls_are_covered(cx: &mut TestAppContext) {
     }
 }
 
-#[test]
-fn the_columns_view_strings_resolve_in_every_locale() {
-    let keys = [
-        "document.delimited.view.columns",
-        "document.delimited.columns.type.integer",
-        "document.delimited.columns.type.decimal",
-        "document.delimited.columns.type.boolean",
-        "document.delimited.columns.type.date",
-        "document.delimited.columns.type.timestamp",
-        "document.delimited.columns.type.text",
-        "document.delimited.columns.progress",
-        "document.delimited.columns.error.scan_failed",
-    ];
-
-    for key in keys {
-        for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-            let text = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(!text.is_empty());
-            assert_ne!(text, format!("{locale}.{key}"), "{locale} lacks {key}");
-        }
-    }
-}
-
 #[gpui::test]
 fn clicking_profile_whole_file_scans_a_file_of_many_pages(cx: &mut TestAppContext) {
     let directory = TestDirectory::new("columns-click-full-scan");

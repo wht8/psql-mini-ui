@@ -154,45 +154,14 @@ const SCRIPT_KEYS: &[&str] = &[
     "document.import_wizard.pick_file.error.unsupported_sql",
 ];
 
-/// The `%{name}` placeholders of a catalog value, sorted, repeats kept.
-fn delimited_placeholders(text: &str) -> Vec<&str> {
-    let mut placeholders: Vec<&str> = text
-        .match_indices("%{")
-        .filter_map(|(start, _)| {
-            let end = text[start..].find('}')?;
-            Some(&text[start..=start + end])
-        })
-        .collect();
-
-    placeholders.sort_unstable();
-    placeholders
-}
-
-/// Every key resolves in all five locales, and each translation keeps exactly
-/// the placeholders of the English text, none renamed, lost or added. A
-/// translation may equal the English text: `%{count} × %{message}` and the
-/// thousands separator are the same in several languages.
+/// Every key resolves in the English catalog, the only one this fork ships.
 #[test]
-fn import_wizard_script_keys_resolve_in_every_locale() {
+fn import_wizard_script_keys_resolve_in_english() {
     for key in SCRIPT_KEYS {
-        let english = dbflux_i18n::translate_in("en", key);
-        assert_ne!(english, *key, "{key} missing from en");
-
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let value = dbflux_i18n::translate_in(locale, key);
-
-            assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-            assert_ne!(value, *key, "{key} missing from {locale}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "{key} missing from {locale}"
-            );
-            assert_eq!(
-                delimited_placeholders(&value),
-                delimited_placeholders(&english),
-                "{key} in {locale} must keep the placeholders of the English text"
-            );
-        }
+        let english = dbflux_i18n::try_translate(key);
+        assert!(
+            english.is_some_and(|text| !text.is_empty()),
+            "{key} missing from en"
+        );
     }
 }

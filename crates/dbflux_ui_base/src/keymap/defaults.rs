@@ -906,10 +906,6 @@ fn notifications_layer() -> KeymapLayer {
     );
     layer.bind(KeyChord::new("x", Modifiers::none()), Command::Delete);
     layer.bind(
-        KeyChord::new("i", Modifiers::none()),
-        Command::InstallUpdate,
-    );
-    layer.bind(
         KeyChord::new("r", Modifiers::shift()),
         Command::MarkAllNotificationsRead,
     );

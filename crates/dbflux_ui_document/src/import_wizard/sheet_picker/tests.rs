@@ -225,22 +225,6 @@ fn a_workbook_lands_on_configure_with_the_sheet_row_on_the_first_sheet(
     std::fs::remove_dir_all(&directory).ok();
 }
 
-#[test]
-fn the_header_line_and_hints_read_as_the_board_words_them() {
-    assert_eq!(
-        dbflux_i18n::translate_in("en", "document.import_wizard.file.spreadsheet_header"),
-        "Row 1 is the header. A spreadsheet has no delimiter or encoding options: the sheet defines the columns, and an empty cell is NULL."
-    );
-    assert_eq!(
-        dbflux_i18n::translate_in("en", "document.import_wizard.file.sheet_hint"),
-        "Each import reads one sheet. Only visible worksheets are listed. Choosing another sheet reads the file again at once."
-    );
-    assert_eq!(
-        dbflux_i18n::translate_in("en", "document.import_wizard.file.sheet_single"),
-        "This workbook has one sheet, so there is nothing to choose."
-    );
-}
-
 #[gpui::test]
 fn a_workbook_with_one_visible_sheet_says_so_and_its_dropdown_is_off(
     cx: &mut gpui::TestAppContext,

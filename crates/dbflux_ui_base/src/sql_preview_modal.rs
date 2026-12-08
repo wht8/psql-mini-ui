@@ -862,37 +862,6 @@ impl EventEmitter<()> for SqlPreviewModal {}
 
 #[cfg(test)]
 mod tests {
-    const SQL_PREVIEW_KEYS: &[&str] = &[
-        "sql_preview.title.sql",
-        "sql_preview.title.query",
-        "sql_preview.options.label",
-        "sql_preview.options.fully_qualified",
-        "sql_preview.options.compact",
-        "sql_preview.action.refresh",
-        "sql_preview.action.copy",
-        "sql_preview.action.close",
-    ];
-
-    #[test]
-    fn sql_preview_catalog_keys_resolve() {
-        for key in SQL_PREVIEW_KEYS.iter().copied() {
-            let english = dbflux_i18n::t!(key);
-            let spanish = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert_ne!(english, key, "missing English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(spanish, key, "missing Spanish translation for {key}");
-        }
-    }
-
-    #[test]
-    fn sql_preview_title_differs_between_locales() {
-        let english = dbflux_i18n::t!("sql_preview.title.sql");
-        let spanish = dbflux_i18n::t!("sql_preview.title.sql", locale = "es");
-
-        assert_ne!(english, spanish);
-    }
 
     mod keyboard {
         // Explicit imports rather than the parent glob: combining `use

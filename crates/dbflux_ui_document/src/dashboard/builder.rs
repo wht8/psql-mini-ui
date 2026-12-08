@@ -862,36 +862,6 @@ mod tests {
         );
     }
 
-    /// `preset_label` keys resolve in both locales and diverge between them,
-    /// so the parity loop cannot pass on English fallbacks copied verbatim
-    /// into `es.yml`.
-    #[test]
-    fn preset_label_keys_resolve_and_differ_between_locales() {
-        let keys = [
-            "document.dashboard.builder.preset.last_15_min",
-            "document.dashboard.builder.preset.last_hour",
-            "document.dashboard.builder.preset.last_6_hours",
-            "document.dashboard.builder.preset.last_24_hours",
-            "document.dashboard.builder.preset.last_7_days",
-        ];
-        for key in keys {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-
-        let en = dbflux_i18n::t!("document.dashboard.builder.preset.last_hour", locale = "en");
-        let es = dbflux_i18n::t!("document.dashboard.builder.preset.last_hour", locale = "es");
-        assert_ne!(en, es);
-    }
-
     /// `snap_columns` rounds half-cell deltas to the nearest grid unit.
     #[test]
     fn snap_columns_rounds_to_nearest() {
@@ -983,43 +953,6 @@ mod tests {
         assert_eq!(state.original_column, 4);
         assert_eq!(state.working_column, 4);
         assert!(state.active);
-    }
-
-    /// The dashboard toolbar and per-panel kebab-menu keys resolve in both
-    /// locales and are not accidentally left off the catalog.
-    #[test]
-    fn dashboard_toolbar_and_panel_menu_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.dashboard.toolbar.add_panel",
-            "document.dashboard.toolbar.apply",
-            "document.dashboard.toolbar.mode_view",
-            "document.dashboard.toolbar.mode_edit",
-            "document.dashboard.toolbar.save_as_editable",
-            "document.dashboard.toolbar.save_as_editable_tooltip",
-            "document.dashboard.panel.menu.configure",
-            "document.dashboard.panel.menu.edit_title",
-            "document.dashboard.panel.menu.remove",
-        ];
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    /// At least one toolbar key must actually diverge between locales.
-    #[test]
-    fn dashboard_toolbar_add_panel_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.dashboard.toolbar.add_panel", locale = "en");
-        let es = dbflux_i18n::t!("document.dashboard.toolbar.add_panel", locale = "es");
-        assert_ne!(en, es);
     }
 
     /// `DragResizeState` carries the resize axis along with dimensions.

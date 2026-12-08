@@ -179,46 +179,4 @@ mod tests {
             assert_eq!(agg_label(*kind), *expected, "mismatch for {:?}", kind);
         }
     }
-
-    #[test]
-    fn chart_axis_bar_aggregation_keys_resolve_in_both_locales() {
-        let keys = [
-            "chart.axis_bar.aggregation.none",
-            "chart.axis_bar.aggregation.sum",
-            "chart.axis_bar.aggregation.avg",
-            "chart.axis_bar.aggregation.min",
-            "chart.axis_bar.aggregation.max",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(
-                !en.is_empty() && !en.starts_with("en."),
-                "en missing for {key}, got {en:?}"
-            );
-            assert!(
-                !es.is_empty() && !es.starts_with("es."),
-                "es missing for {key}, got {es:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn agg_label_sum_diverges_between_locales() {
-        let en = dbflux_i18n::t!("chart.axis_bar.aggregation.sum", locale = "en");
-        let es = dbflux_i18n::t!("chart.axis_bar.aggregation.sum", locale = "es");
-        assert_eq!(en, "sum");
-        assert_eq!(es, "suma");
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn axis_bar_group_key_resolves() {
-        let en = dbflux_i18n::t!("chart.axis_bar.group", locale = "en");
-        let es = dbflux_i18n::t!("chart.axis_bar.group", locale = "es");
-        assert_eq!(en, "Group");
-        assert_eq!(es, "Grupo");
-        assert_ne!(en, es);
-    }
 }

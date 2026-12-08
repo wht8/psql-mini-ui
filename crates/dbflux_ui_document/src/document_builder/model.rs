@@ -177,13 +177,6 @@ impl BuilderDraft {
         self.syntax
     }
 
-    #[cfg(test)]
-    pub(crate) fn from_spec(spec: &DocumentQuerySpec) -> Self {
-        let mut draft = Self::default();
-        draft.load_all(spec);
-        draft
-    }
-
     /// Replaces the whole draft with `spec`, its mode and group stage
     /// included, as when a saved query is opened.
     pub(crate) fn load_all(&mut self, spec: &DocumentQuerySpec) {
@@ -754,15 +747,6 @@ impl BuilderDraft {
             .accumulators
             .retain(|accumulator| accumulator.id != id);
         stage.accumulators.len() != before
-    }
-
-    #[cfg(test)]
-    pub(crate) fn accumulator(&self, id: NodeId) -> Option<&AccumulatorDraft> {
-        self.group
-            .as_ref()?
-            .accumulators
-            .iter()
-            .find(|accumulator| accumulator.id == id)
     }
 
     fn accumulator_mut(&mut self, id: NodeId) -> Option<&mut AccumulatorDraft> {

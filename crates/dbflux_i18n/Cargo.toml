@@ -16,5 +16,4 @@ path = "src/lib.rs"
 workspace = true
 
 [dependencies]
-sys-locale = { workspace = true }
 serde_yaml = { workspace = true }

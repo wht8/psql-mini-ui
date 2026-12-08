@@ -4,8 +4,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use tokio::sync::{Mutex, RwLock};
 
-#[cfg(feature = "mysql")]
-use dbflux_core::DbKind;
 use dbflux_core::auth::DynAuthProvider;
 use dbflux_core::values::DynSecretProvider;
 use dbflux_core::{
@@ -1292,20 +1290,6 @@ fn str_to_db_kind(value: &str) -> Option<dbflux_core::DbKind> {
     match value {
         "Postgres" => Some(dbflux_core::DbKind::Postgres),
         "SQLite" => Some(dbflux_core::DbKind::SQLite),
-        "MySQL" => Some(dbflux_core::DbKind::MySQL),
-        "MariaDB" => Some(dbflux_core::DbKind::MariaDB),
-        "MongoDB" => Some(dbflux_core::DbKind::MongoDB),
-        "Redis" => Some(dbflux_core::DbKind::Redis),
-        "DynamoDB" => Some(dbflux_core::DbKind::DynamoDB),
-        "CloudWatchLogs" => Some(dbflux_core::DbKind::CloudWatchLogs),
-        "InfluxDB" => Some(dbflux_core::DbKind::InfluxDB),
-        "SqlServer" => Some(dbflux_core::DbKind::SqlServer),
-        "Redshift" => Some(dbflux_core::DbKind::Redshift),
-        "ClickHouse" => Some(dbflux_core::DbKind::ClickHouse),
-        "S3" => Some(dbflux_core::DbKind::S3),
-        "Turso" => Some(dbflux_core::DbKind::Turso),
-        "DuckDB" => Some(dbflux_core::DbKind::DuckDB),
-        "AwsSecrets" => Some(dbflux_core::DbKind::AwsSecrets),
         _ => None,
     }
 }
@@ -1314,20 +1298,6 @@ fn default_db_config_for_kind(kind: dbflux_core::DbKind) -> dbflux_core::DbConfi
     match kind {
         dbflux_core::DbKind::Postgres => dbflux_core::DbConfig::default_postgres(),
         dbflux_core::DbKind::SQLite => dbflux_core::DbConfig::default_sqlite(),
-        dbflux_core::DbKind::MySQL => dbflux_core::DbConfig::default_mysql(),
-        dbflux_core::DbKind::MariaDB => dbflux_core::DbConfig::default_mysql(),
-        dbflux_core::DbKind::MongoDB => dbflux_core::DbConfig::default_mongodb(),
-        dbflux_core::DbKind::Redis => dbflux_core::DbConfig::default_redis(),
-        dbflux_core::DbKind::DynamoDB => dbflux_core::DbConfig::default_dynamodb(),
-        dbflux_core::DbKind::CloudWatchLogs => dbflux_core::DbConfig::default_cloudwatch_logs(),
-        dbflux_core::DbKind::InfluxDB => dbflux_core::DbConfig::default_influxdb(),
-        dbflux_core::DbKind::SqlServer => dbflux_core::DbConfig::default_sqlserver(),
-        dbflux_core::DbKind::Redshift => dbflux_core::DbConfig::default_redshift(),
-        dbflux_core::DbKind::ClickHouse => dbflux_core::DbConfig::default_clickhouse(),
-        dbflux_core::DbKind::S3 => dbflux_core::DbConfig::default_s3(),
-        dbflux_core::DbKind::AwsSecrets => dbflux_core::DbConfig::default_aws_secrets(),
-        dbflux_core::DbKind::Turso => dbflux_core::DbConfig::default_turso(),
-        dbflux_core::DbKind::DuckDB => dbflux_core::DbConfig::default_duckdb(),
     }
 }
 
@@ -1651,74 +1621,6 @@ fn build_driver_registry() -> HashMap<String, Arc<dyn DbDriver>> {
         registry.insert(
             "postgres".to_string(),
             Arc::new(dbflux_driver_postgres::PostgresDriver),
-        );
-    }
-
-    #[cfg(feature = "mysql")]
-    {
-        registry.insert(
-            "mysql".to_string(),
-            Arc::new(dbflux_driver_mysql::MysqlDriver::new(DbKind::MySQL)),
-        );
-        registry.insert(
-            "mariadb".to_string(),
-            Arc::new(dbflux_driver_mysql::MysqlDriver::new(DbKind::MariaDB)),
-        );
-    }
-
-    #[cfg(feature = "mongodb")]
-    {
-        registry.insert(
-            "mongodb".to_string(),
-            Arc::new(dbflux_driver_mongodb::MongoDriver),
-        );
-    }
-
-    #[cfg(feature = "redis")]
-    {
-        registry.insert(
-            "redis".to_string(),
-            Arc::new(dbflux_driver_redis::RedisDriver),
-        );
-    }
-
-    #[cfg(feature = "dynamodb")]
-    {
-        registry.insert(
-            "dynamodb".to_string(),
-            Arc::new(dbflux_driver_dynamodb::DynamoDriver::new()),
-        );
-    }
-
-    #[cfg(feature = "redshift")]
-    {
-        registry.insert(
-            "redshift".to_string(),
-            Arc::new(dbflux_driver_redshift::RedshiftDriver::new()),
-        );
-    }
-
-    #[cfg(feature = "clickhouse")]
-    {
-        registry.insert(
-            "clickhouse".to_string(),
-            Arc::new(dbflux_driver_clickhouse::ClickHouseDriver::new()),
-        );
-    }
-
-    #[cfg(feature = "turso")]
-    {
-        registry.insert(
-            "turso".to_string(),
-            Arc::new(dbflux_driver_turso::TursoDriver::new()),
-        );
-    }
-
-    #[cfg(feature = "duckdb")]
-    {
-        registry.insert(
-            "duckdb".to_string(),
-            Arc::new(dbflux_driver_duckdb::DuckDbDriver::new()),
         );
     }
 

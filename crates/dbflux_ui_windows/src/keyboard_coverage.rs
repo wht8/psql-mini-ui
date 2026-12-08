@@ -37,7 +37,6 @@ pub(crate) const SETTINGS: SurfaceRegistry = SurfaceRegistry {
             "accent-reset-*",
             KeyboardPath::Command(Command::ResetBinding),
         ),
-        ("updates-save", KeyboardPath::Command(Command::SaveQuery)),
         ("new-*", KeyboardPath::Command(Command::AddItem)),
         ("import-*", KeyboardPath::Command(Command::ImportItems)),
         // The MCP sections' master-detail list and forms.
@@ -263,52 +262,6 @@ pub(crate) const SETTINGS: SurfaceRegistry = SurfaceRegistry {
         ("test-ssh-tunnel", KeyboardPath::Command(Command::Execute)),
         (
             "toggle-ssh-passphrase",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        (
-            "updates-check-on-startup",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        (
-            "updates-show-whats-new",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        ("updates-check-now", KeyboardPath::Command(Command::Execute)),
-        (
-            "updates-open-whats-new",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        ("updates-reset", KeyboardPath::Command(Command::Execute)),
-        (
-            "updates-show-welcome",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        // Updates & privacy: the segmented Off/Minimal/Basic level steps with Left
-        // and Right; the install-id reset, the report viewer and the audit
-        // jump are entered with Enter or Space.
-        (
-            "segmented-telemetry-level-*",
-            KeyboardPath::Command(Command::ColumnRight),
-        ),
-        (
-            "updates-install-reset",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        (
-            "updates-view-report",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        (
-            "updates-open-in-audit",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        // The telemetry report viewer's footer.
-        (
-            "json-report-preview-copy",
-            KeyboardPath::Command(Command::Execute),
-        ),
-        (
-            "json-report-preview-close",
             KeyboardPath::Command(Command::Execute),
         ),
         ("about-link-*", KeyboardPath::Command(Command::Execute)),

@@ -806,31 +806,4 @@ mod tests {
         assert_eq!(rows[0].name.as_ref(), "report-0.sql");
         assert_eq!(rows[0].folder.as_ref(), "scripts/");
     }
-
-    #[test]
-    fn shell_strings_resolve_in_every_shipped_locale() {
-        let keys = [
-            "workspace.rail.connections",
-            "workspace.rail.scripts",
-            "workspace.rail.dashboards",
-            "workspace.rail.approvals",
-            "workspace.rail.audit",
-            "workspace.rail.settings",
-            "workspace.title_bar.command_search",
-            "workspace.empty.title",
-            "workspace.empty.subtitle",
-            "workspace.empty.start",
-            "workspace.empty.recent",
-            "workspace.recent.just_now",
-            "workspace.recent.yesterday",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(value, format!("{locale}.{key}"), "missing {locale}.{key}");
-            }
-        }
-    }
 }

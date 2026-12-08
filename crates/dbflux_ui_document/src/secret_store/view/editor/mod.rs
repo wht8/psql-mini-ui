@@ -317,44 +317,6 @@ impl SecretView {
         }
     }
 
-    /// Replaces the editor's text, as a long paste would.
-    #[cfg(test)]
-    pub(crate) fn replace_editor_text(
-        &mut self,
-        text: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Some(edit) = &self.value_edit {
-            edit.editor
-                .update(cx, |state, cx| state.set_value(text, window, cx));
-        }
-    }
-
-    /// The height of the text area the editor laid out, for the tab tests.
-    #[cfg(test)]
-    pub(crate) fn editor_viewport_height(&self, cx: &App) -> Option<gpui::Pixels> {
-        self.value_edit
-            .as_ref()
-            .map(|edit| edit.editor.read(cx).input_bounds().size.height)
-    }
-
-    /// The text the open editor holds, for the tests.
-    #[cfg(test)]
-    pub(crate) fn editor_text_for_test(&self, cx: &App) -> Option<String> {
-        self.value_edit
-            .as_ref()
-            .map(|edit| edit.editor.read(cx).value().to_string())
-    }
-
-    /// The caret's 1-based line, for the tab tests.
-    #[cfg(test)]
-    pub(crate) fn editor_caret_line(&self, cx: &App) -> Option<u32> {
-        self.value_edit
-            .as_ref()
-            .map(|edit| edit.editor.read(cx).cursor_position().line + 1)
-    }
-
     /// Switches to the other mode, for the pane action.
     pub(crate) fn cycle_edit_mode(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let next = match self.edit_mode() {

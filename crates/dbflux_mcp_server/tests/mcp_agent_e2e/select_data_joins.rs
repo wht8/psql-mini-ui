@@ -358,40 +358,6 @@ async fn join_call_records_the_generated_query_in_the_audit_log() {
 }
 
 #[tokio::test]
-async fn joins_on_a_driver_without_join_support_get_an_explicit_error() {
-    let join_arguments = |connection_id: &str| {
-        json!({
-            "connection_id": connection_id,
-            "table": "users",
-            "database": "postgres",
-            "joins": [{ "type": "inner", "table": "orders", "on": "users.id = orders.user_id" }]
-        })
-    };
-
-    // Declares join support but has no structured SELECT generator.
-    let (agent, connection_id) = start_hint_agent(ALLOW_ALL_ROLE, &["postgres"]).await;
-    let error = tool_error(&agent, "select_data", join_arguments(&connection_id)).await;
-    assert!(
-        error.contains("does not support joins in select_data"),
-        "got: {error}"
-    );
-
-    // Declares no join support.
-    for kind in [dbflux_core::DbKind::MongoDB, dbflux_core::DbKind::Redis] {
-        let profile = ConnectionProfile::new("agent-fake", DbConfig::default_postgres());
-        let connection_id = profile.id.to_string();
-        let driver = dbflux_test_support::FakeDriver::new(kind).as_driver_arc();
-        let agent = start_agent(ALLOW_ALL_ROLE, Some((driver, profile))).await;
-
-        let error = tool_error(&agent, "select_data", join_arguments(&connection_id)).await;
-        assert!(
-            error.contains("does not support joins in select_data"),
-            "driver {kind:?} got: {error}"
-        );
-    }
-}
-
-#[tokio::test]
 async fn failed_join_query_gets_the_not_found_hint_for_the_main_table() {
     let (agent, connection_id, _directory) = start_join_agent().await;
 

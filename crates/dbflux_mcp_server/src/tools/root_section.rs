@@ -603,6 +603,3 @@ impl DbFluxServer {
             .await
     }
 }
-
-#[cfg(test)]
-mod tests;

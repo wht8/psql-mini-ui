@@ -4605,15 +4605,6 @@ mod tests {
         assert_eq!(view.kind(), crate::chart::spec::ChartKind::Pie);
     }
 
-    #[test]
-    fn engine_no_data_key_resolves() {
-        let en = dbflux_i18n::t!("chart.engine.no_data", locale = "en");
-        let es = dbflux_i18n::t!("chart.engine.no_data", locale = "es");
-        assert_eq!(en, "No data");
-        assert_eq!(es, "Sin datos");
-        assert_ne!(en, es);
-    }
-
     // ---------------------------------------------------------------------------
     // T-PAD: effective_x_label_padding — unit tests (TDD cycle 1 RED → 2 GREEN)
     // ---------------------------------------------------------------------------

@@ -41,7 +41,6 @@ fn hex(rgb: u32) -> AccentColor {
 fn apply(setting: ThemeSetting, accent: AccentColor, cx: &mut gpui::App) {
     let overrides = match setting {
         ThemeSetting::Light => AccentOverrides::new(None, Some(accent)),
-        _ => AccentOverrides::new(Some(accent), None),
     };
 
     theme::set_accent_overrides(cx, overrides);
@@ -86,13 +85,12 @@ fn assert_accent_is_readable(theme: &Theme, setting: ThemeSetting, accent: Accen
 }
 
 #[gpui::test]
-fn the_named_extremes_stay_readable_on_both_palettes(cx: &mut TestAppContext) {
+fn the_named_extremes_stay_readable_on_the_palette(cx: &mut TestAppContext) {
     cx.update(theme::init);
 
-    for setting in [ThemeSetting::Dark, ThemeSetting::Light] {
+    for setting in [ThemeSetting::Light] {
         let pane = match setting {
             ThemeSetting::Light => 0xF6F4F7,
-            _ => 0x09090B,
         };
 
         for rgb in [
@@ -108,12 +106,12 @@ fn the_named_extremes_stay_readable_on_both_palettes(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_sweep_of_the_color_cube_stays_readable_on_both_palettes(cx: &mut TestAppContext) {
+fn a_sweep_of_the_color_cube_stays_readable_on_the_palette(cx: &mut TestAppContext) {
     cx.update(theme::init);
 
     let steps = [0x00, 0x40, 0x80, 0xC0, 0xFF];
 
-    for setting in [ThemeSetting::Dark, ThemeSetting::Light] {
+    for setting in [ThemeSetting::Light] {
         for red in steps {
             for green in steps {
                 for blue in steps {
@@ -131,7 +129,7 @@ fn a_sweep_of_the_color_cube_stays_readable_on_both_palettes(cx: &mut TestAppCon
 fn the_palette_accent_is_untouched_without_an_override(cx: &mut TestAppContext) {
     cx.update(theme::init);
 
-    for setting in [ThemeSetting::Dark, ThemeSetting::Light] {
+    for setting in [ThemeSetting::Light] {
         cx.update(|cx| {
             theme::set_accent_overrides(cx, AccentOverrides::default());
             theme::apply_theme(setting, AppStyle::Default, Option::<&mut Window>::None, cx);

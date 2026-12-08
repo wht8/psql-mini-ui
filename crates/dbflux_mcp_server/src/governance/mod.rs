@@ -210,8 +210,6 @@ pub(crate) async fn may_list_root_section_items(state: &ServerState, connection_
 #[derive(Clone)]
 pub struct GovernanceMiddleware {
     pub(crate) state: ServerState,
-    #[cfg(feature = "telemetry")]
-    pub(crate) usage_client: std::sync::Arc<crate::telemetry_usage::McpToolUsageClient>,
     /// Shows a running call in the GUI when one is running; never fails it.
     pub(crate) execution_reporter: std::sync::Arc<McpExecutionReporter>,
 }
@@ -220,8 +218,6 @@ impl GovernanceMiddleware {
     pub fn new(state: ServerState) -> Self {
         Self {
             state,
-            #[cfg(feature = "telemetry")]
-            usage_client: std::sync::Arc::new(crate::telemetry_usage::McpToolUsageClient::new()),
             execution_reporter: std::sync::Arc::new(McpExecutionReporter::for_build()),
         }
     }
@@ -445,18 +441,8 @@ impl GovernanceMiddleware {
         F: FnOnce() -> Fut,
         Fut: Future<Output = Result<(CallToolResult, AuditDetails), McpError>>,
     {
-        #[cfg(feature = "telemetry")]
-        let evidence = crate::telemetry_usage::capture(tool_id);
-        #[cfg(feature = "telemetry")]
-        let capability = if evidence.is_some() {
-            self.usage_client.begin().await
-        } else {
-            None
-        };
         // Without a capability nothing can be credited, so no response is parsed
         // for evidence. The call-wide claim stays taken, which keeps nested calls out.
-        #[cfg(feature = "telemetry")]
-        let evidence = evidence.filter(|_| capability.is_some());
 
         // Registered before the handler runs and finished after it answers, so a
         // GUI that cancels reaches the same token the client's cancellation does.
@@ -465,14 +451,6 @@ impl GovernanceMiddleware {
             .await;
 
         let operation = handler();
-        #[cfg(feature = "telemetry")]
-        let operation = crate::telemetry_usage::OPERATION.scope(evidence.clone(), async {
-            let result = operation.await;
-            if let Ok((result, _)) = &result {
-                crate::telemetry_usage::observe_final(result);
-            }
-            result
-        });
         let handler_result = operation.await;
 
         let (result, audit_details) = match handler_result {
@@ -495,28 +473,6 @@ impl GovernanceMiddleware {
             tracking.finish(reported_as_failed(&result, &audit_result));
         }
 
-        #[cfg(feature = "telemetry")]
-        if let Some(capability) = capability {
-            let success = audit_result.is_ok()
-                && result
-                    .as_ref()
-                    .is_ok_and(|result| result.is_error != Some(true))
-                && evidence
-                    .as_ref()
-                    .is_some_and(|evidence| evidence.successful());
-            // No detached cancellation cleanup: dropping this future abandons the
-            // opaque capability to the foreground owner's bounded expiry policy.
-            // The tool result is already final and the handler must not rerun, so a
-            // missing acknowledgement is logged without payload data and nothing else.
-            if self
-                .usage_client
-                .finish(capability, success)
-                .await
-                .is_none()
-            {
-                log::debug!("mcp tool usage finish was not acknowledged");
-            }
-        }
         (result, audit_result)
     }
 

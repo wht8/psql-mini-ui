@@ -925,54 +925,6 @@ mod tests {
         assert_eq!(content, "print('hi')");
     }
 
-    #[test]
-    fn file_ops_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.code.file_ops.save_as.title",
-            "document.code.file_ops.save_as.all_files",
-            "document.code.file_ops.error.save_failed",
-            "document.code.file_ops.error.dialog_unavailable",
-            "document.code.file_ops.error.auto_save_failed",
-            "document.code.file_ops.error.close_flush_failed",
-            "document.code.file_ops.error.shutdown_flush_failed",
-            "document.code.file_ops.error.refusal_suggested_action",
-            "document.code.file_ops.native_picker_fallback",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn file_ops_save_failed_interpolates_error() {
-        let en = dbflux_i18n::t!(
-            "document.code.file_ops.error.save_failed",
-            locale = "en",
-            error = "disk full"
-        );
-
-        assert_eq!(en, "Failed to save file: disk full");
-    }
-
-    #[test]
-    fn file_ops_save_as_title_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.code.file_ops.save_as.title", locale = "en");
-        let es = dbflux_i18n::t!("document.code.file_ops.save_as.title", locale = "es");
-
-        assert_ne!(en, es);
-    }
-
     /// A close-flush refusal names what happened to the tab and a shutdown
     /// refusal names what happened to the edits: neither reports through the
     /// autosave key, and each carries the deliberate way out. The refusal

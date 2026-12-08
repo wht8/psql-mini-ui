@@ -34,46 +34,6 @@ use dbflux_driver_sqlite::SqliteDriver;
 #[cfg(feature = "postgres")]
 use dbflux_driver_postgres::PostgresDriver;
 
-#[cfg(feature = "mysql")]
-use dbflux_core::DbKind;
-
-#[cfg(feature = "mysql")]
-use dbflux_driver_mysql::MysqlDriver;
-
-#[cfg(feature = "mongodb")]
-use dbflux_driver_mongodb::MongoDriver;
-
-#[cfg(feature = "redis")]
-use dbflux_driver_redis::RedisDriver;
-
-#[cfg(feature = "dynamodb")]
-use dbflux_driver_dynamodb::DynamoDriver;
-
-#[cfg(feature = "cloudwatch")]
-use dbflux_driver_cloudwatch::CloudWatchDriver;
-
-#[cfg(feature = "influxdb")]
-use dbflux_driver_influxdb::InfluxDriver;
-
-#[cfg(feature = "mssql")]
-use dbflux_driver_mssql::MssqlDriver;
-
-#[cfg(feature = "redshift")]
-use dbflux_driver_redshift::RedshiftDriver;
-
-#[cfg(feature = "clickhouse")]
-use dbflux_driver_clickhouse::ClickHouseDriver;
-#[cfg(feature = "duckdb")]
-use dbflux_driver_duckdb::DuckDbDriver;
-#[cfg(feature = "turso")]
-use dbflux_driver_turso::TursoDriver;
-
-#[cfg(feature = "s3")]
-use dbflux_driver_s3::S3Driver;
-
-#[cfg(feature = "aws_secrets")]
-use dbflux_driver_aws_secrets::AwsSecretsDriver;
-
 use crate::auth_provider_registry::AuthProviderRegistry;
 use crate::config_loader::{EditableGlobalHook, HookLoadDiagnostic, ProtectedHookRow};
 use crate::rpc_services::external_audit::{ExternalAuditSink, NoOpContextProvider};
@@ -250,16 +210,10 @@ impl AppState {
             schema_snapshot_repo,
         ) = Self::build_viz_repositories(&storage_runtime)?;
 
-        let update_settings = crate::updates::load_update_settings(&storage_runtime);
-
         let mut state = Self {
             facade,
             external_driver_diagnostics,
             general_settings,
-            update_settings,
-            update_check: crate::updates::UpdateCheckState::default(),
-            #[cfg(feature = "telemetry")]
-            telemetry: None,
             driver_overrides,
             driver_settings,
             hook_definitions,
@@ -1277,78 +1231,6 @@ impl AppState {
         #[cfg(feature = "postgres")]
         {
             drivers.insert("postgres".to_string(), Arc::new(PostgresDriver::new()));
-        }
-
-        #[cfg(feature = "mysql")]
-        {
-            drivers.insert(
-                "mysql".to_string(),
-                Arc::new(MysqlDriver::new(DbKind::MySQL)),
-            );
-            drivers.insert(
-                "mariadb".to_string(),
-                Arc::new(MysqlDriver::new(DbKind::MariaDB)),
-            );
-        }
-
-        #[cfg(feature = "mongodb")]
-        {
-            drivers.insert("mongodb".to_string(), Arc::new(MongoDriver::new()));
-        }
-
-        #[cfg(feature = "redis")]
-        {
-            drivers.insert("redis".to_string(), Arc::new(RedisDriver::new()));
-        }
-
-        #[cfg(feature = "dynamodb")]
-        {
-            drivers.insert("dynamodb".to_string(), Arc::new(DynamoDriver::new()));
-        }
-
-        #[cfg(feature = "cloudwatch")]
-        {
-            drivers.insert("cloudwatch".to_string(), Arc::new(CloudWatchDriver::new()));
-        }
-
-        #[cfg(feature = "influxdb")]
-        {
-            drivers.insert("influxdb".to_string(), Arc::new(InfluxDriver::new()));
-        }
-
-        #[cfg(feature = "mssql")]
-        {
-            drivers.insert("mssql".to_string(), Arc::new(MssqlDriver::new()));
-        }
-
-        #[cfg(feature = "redshift")]
-        {
-            drivers.insert("redshift".to_string(), Arc::new(RedshiftDriver::new()));
-        }
-
-        #[cfg(feature = "clickhouse")]
-        {
-            drivers.insert("clickhouse".to_string(), Arc::new(ClickHouseDriver::new()));
-        }
-
-        #[cfg(feature = "turso")]
-        {
-            drivers.insert("turso".to_string(), Arc::new(TursoDriver::new()));
-        }
-
-        #[cfg(feature = "duckdb")]
-        {
-            drivers.insert("duckdb".to_string(), Arc::new(DuckDbDriver::new()));
-        }
-
-        #[cfg(feature = "s3")]
-        {
-            drivers.insert("s3".to_string(), Arc::new(S3Driver::new()));
-        }
-
-        #[cfg(feature = "aws_secrets")]
-        {
-            drivers.insert("aws_secrets".to_string(), Arc::new(AwsSecretsDriver::new()));
         }
 
         drivers

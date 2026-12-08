@@ -26,8 +26,6 @@ pub(crate) enum PendingMutationModal {
 /// A confirmed visual mutation, resolved and ready to run: everything the
 /// background run needs, held together so it can wait on the key check.
 struct MutationStart {
-    #[cfg(feature = "telemetry")]
-    usage: Option<BuilderUsage>,
     spec: VisualMutationSpec,
     opts: MutationExecOptions,
     deps: MutationDeps,
@@ -337,17 +335,6 @@ impl DataGridPanel {
             MutationPolicy::Allowed => {}
         }
 
-        #[cfg(feature = "telemetry")]
-        let usage = self.capture_builder_usage(cx).and_then(|mut usage| {
-            let owner = self.builder.builder_panel.as_ref()?.downgrade();
-            usage.mutation = Some(BuilderMutationUsage {
-                spec: spec.clone(),
-                draft: self.builder.builder_draft_spec.clone(),
-                owner,
-            });
-            Some(usage)
-        });
-
         let sql_preview = connection
             .query_generator()
             .and_then(|qgen| {
@@ -389,8 +376,6 @@ impl DataGridPanel {
         );
 
         self.pending_mutation_exec = Some(PendingMutationExec {
-            #[cfg(feature = "telemetry")]
-            usage,
             spec,
             opts,
             profile_id,
@@ -514,10 +499,6 @@ impl DataGridPanel {
             policy,
         };
 
-        #[cfg(feature = "telemetry")]
-        let usage = pending
-            .usage
-            .filter(|usage| self.builder_usage_is_current(usage, cx));
         let spec = pending.spec;
         let mut opts = pending.opts;
         let intent = pending.intent;
@@ -633,8 +614,6 @@ impl DataGridPanel {
         };
 
         let start = MutationStart {
-            #[cfg(feature = "telemetry")]
-            usage,
             spec,
             opts,
             deps,
@@ -712,8 +691,6 @@ impl DataGridPanel {
     /// Starts the task and the background run of a confirmed visual mutation.
     fn start_mutation_run(&mut self, start: MutationStart, cx: &mut Context<Self>) {
         let MutationStart {
-            #[cfg(feature = "telemetry")]
-            usage,
             spec,
             opts,
             deps,
@@ -730,16 +707,12 @@ impl DataGridPanel {
         );
 
         let run = MutationRun {
-            #[cfg(feature = "telemetry")]
-            usage,
             task_id,
             mode,
             table_name,
             intent,
         };
 
-        #[cfg(feature = "telemetry")]
-        let usage_cancel = cancel_handle.clone();
         cx.spawn(async move |this, cx| {
             use crate::data_grid_panel::mutation_executor::MutationExecutor;
             use dbflux_ui_base::user_error::report_error_async;
@@ -763,21 +736,9 @@ impl DataGridPanel {
                             }
                         }
                     };
-                    #[cfg(all(test, feature = "telemetry"))]
-                    return super::tests::run_builder_fixture_worker(execute).await;
-                    #[cfg(not(all(test, feature = "telemetry")))]
                     execute()
                 })
                 .await;
-
-            #[cfg(feature = "telemetry")]
-            let run = {
-                let mut run = run;
-                if usage_cancel.is_cancelled() {
-                    run.usage = None;
-                }
-                run
-            };
 
             // Raising the failure needs an `AsyncApp` and recording it needs the
             // entity, so the report travels back out instead of being raised here.
@@ -817,8 +778,6 @@ impl DataGridPanel {
         use dbflux_ui_base::user_error::{ErrorKind, UserFacingError};
 
         let MutationRun {
-            #[cfg(feature = "telemetry")]
-            usage,
             task_id,
             mode,
             table_name,
@@ -842,8 +801,6 @@ impl DataGridPanel {
                 (Some(failure_text(&text)), false)
             }
             Ok(MutationOutcome::Success { rows_affected }) => {
-                #[cfg(feature = "telemetry")]
-                self.record_builder_usage(usage, cx);
                 self.runner.complete_mutation(task_id, cx);
                 dbflux_ui_base::toast::Toast::success(
                     crate::labels::mutation_execution_completed_toast(rows_affected),
@@ -927,191 +884,6 @@ mod tests {
             "OR group must not be considered PK-unique even if PK col has Eq predicate"
         );
     }
-
-    // DR-9.1: AND group with all PK cols as direct Eq children → true.
-    //   filter = a = 1 AND b = 2, pk_cols = ["a", "b"] → true
-    #[test]
-    fn filter_with_and_group_containing_all_pk_cols_eq_is_pk_unique() {
-        let filter = Some(and_group(vec![pred_eq("a"), pred_eq("b")]));
-        assert!(
-            filter_is_pk_unique(&filter, &["a", "b"]),
-            "AND group with all PK cols as direct Eq children must be PK-unique"
-        );
-    }
-
-    // DR-9.1: AND group missing one PK col → false.
-    //   filter = a = 1 AND c = 3, pk_cols = ["a", "b"] → false
-    #[test]
-    fn filter_with_and_group_missing_pk_col_is_not_pk_unique() {
-        let filter = Some(and_group(vec![pred_eq("a"), pred_eq("c")]));
-        assert!(
-            !filter_is_pk_unique(&filter, &["a", "b"]),
-            "AND group missing PK col 'b' must not be PK-unique"
-        );
-    }
-
-    // Single Eq predicate matches 1-column PK → true.
-    #[test]
-    fn single_eq_predicate_for_single_pk_col_is_pk_unique() {
-        let filter = Some(pred_eq("id"));
-        assert!(filter_is_pk_unique(&filter, &["id"]));
-    }
-
-    // Single non-Eq predicate for PK → false.
-    #[test]
-    fn single_neq_predicate_is_not_pk_unique() {
-        let filter = Some(pred_ne("id"));
-        assert!(!filter_is_pk_unique(&filter, &["id"]));
-    }
-
-    // None filter is never PK-unique.
-    #[test]
-    fn none_filter_is_not_pk_unique() {
-        assert!(!filter_is_pk_unique(&None, &["id"]));
-    }
-
-    // Empty pk_cols → never PK-unique.
-    #[test]
-    fn empty_pk_cols_is_not_pk_unique() {
-        let filter = Some(pred_eq("id"));
-        assert!(!filter_is_pk_unique(&filter, &[]));
-    }
-
-    #[test]
-    fn mutation_preview_handoff_reports_and_drains_warning_metadata() {
-        let mut result = QueryResult::empty();
-        result.set_unsupported_types(["bit".to_string(), "bit".to_string()]);
-
-        let mut summaries = Vec::new();
-        let _ = sample_rows_from_result(&mut result, |warning| summaries.push(warning.summary));
-
-        assert_eq!(
-            summaries,
-            ["Unsupported database type 'bit' in mutation preview result"]
-        );
-        assert!(result.take_unsupported_types().is_empty());
-    }
-
-    // AND group where one child is a non-Eq predicate → false (mixed group rejected).
-    #[test]
-    fn and_group_with_non_eq_child_is_not_pk_unique() {
-        let filter = Some(and_group(vec![pred_eq("id"), pred_ne("status")]));
-        assert!(
-            !filter_is_pk_unique(&filter, &["id"]),
-            "AND group with non-Eq child must not be PK-unique"
-        );
-    }
-
-    // F-R3-6: classification helper — DELETE maps to Destructive, UPDATE maps to Write.
-    // The helper logic is inlined at the call site in mod.rs; these tests pin the mapping
-    // to prevent regression without requiring a GPUI context.
-    #[test]
-    fn update_spec_classifies_as_write() {
-        use dbflux_core::{
-            Assignment, AssignmentValue, MutationKind, ScalarLiteral, TableRef, VisualMutationSpec,
-        };
-
-        let spec = VisualMutationSpec {
-            from: TableRef {
-                schema: None,
-                name: "t".to_string(),
-            },
-            filter: None,
-            kind: MutationKind::Update {
-                assignments: vec![Assignment {
-                    column: "col".to_string(),
-                    value: AssignmentValue::Literal(ScalarLiteral::Integer(1)),
-                }],
-            },
-        };
-
-        // The classification expression that lives in mod.rs — replicate the logic here.
-        let is_delete = matches!(spec.kind, MutationKind::Delete);
-        assert!(!is_delete, "UPDATE must not be classified as Delete");
-    }
-
-    #[test]
-    fn delete_spec_classifies_as_destructive() {
-        use dbflux_core::{MutationKind, TableRef, VisualMutationSpec};
-
-        let spec = VisualMutationSpec {
-            from: TableRef {
-                schema: None,
-                name: "t".to_string(),
-            },
-            filter: None,
-            kind: MutationKind::Delete,
-        };
-
-        let is_delete = matches!(spec.kind, MutationKind::Delete);
-        assert!(
-            is_delete,
-            "DELETE must be classified as Destructive (is_delete=true)"
-        );
-    }
-
-    // F-R3-3: DELETE with PK-unique filter + est_rows=Some(1) → Light modal.
-    #[test]
-    fn delete_with_pk_unique_filter_and_count_one_uses_light_modal() {
-        use dbflux_core::{MutationKind, TableRef, VisualMutationSpec};
-
-        use super::{PendingMutationModal, build_pending_modal};
-
-        let spec = VisualMutationSpec {
-            from: TableRef {
-                schema: None,
-                name: "orders".to_string(),
-            },
-            filter: Some(pred_eq("id")),
-            kind: MutationKind::Delete,
-        };
-
-        let modal = build_pending_modal(
-            &spec,
-            "DELETE FROM orders WHERE id = $1".to_string(),
-            Some(1),
-            vec!["id".to_string()],
-            None,
-            &["id"],
-        );
-
-        assert!(
-            matches!(modal, PendingMutationModal::Light(_)),
-            "PK-unique DELETE with est_rows=Some(1) must use Light modal"
-        );
-    }
-
-    // F-R3-3: DELETE with count_state still Pending (est_rows=None) → Hard modal.
-    #[test]
-    fn delete_with_count_none_falls_back_to_hard_modal() {
-        use dbflux_core::{MutationKind, TableRef, VisualMutationSpec};
-
-        use super::{PendingMutationModal, build_pending_modal};
-
-        let spec = VisualMutationSpec {
-            from: TableRef {
-                schema: None,
-                name: "orders".to_string(),
-            },
-            filter: Some(pred_eq("id")),
-            kind: MutationKind::Delete,
-        };
-
-        let modal = build_pending_modal(
-            &spec,
-            "DELETE FROM orders WHERE id = $1".to_string(),
-            None,
-            vec!["id".to_string()],
-            None,
-            &["id"],
-        );
-
-        assert!(
-            matches!(modal, PendingMutationModal::Hard(_)),
-            "DELETE with est_rows=None must fall back to Hard modal (safety default)"
-        );
-    }
-
     // F-R4-1: fetch_sample_rows must include ORDER BY 1 before the limit clause.
     //
     // T-SQL rejects "OFFSET 0 ROWS FETCH NEXT n ROWS ONLY" without a preceding ORDER BY.
@@ -1124,80 +896,8 @@ mod tests {
             MutationKind, QueryLanguage, QueryResult, SchemaLoadingStrategy, SchemaSnapshot,
             TableRef, VisualMutationSpec,
         };
-        use dbflux_driver_mssql::MssqlDialect;
 
         use super::super::fetch_sample_rows;
-
-        struct MssqlRecordingConnection {
-            meta: dbflux_core::DriverMetadata,
-            calls: Mutex<Vec<String>>,
-        }
-
-        impl MssqlRecordingConnection {
-            fn new() -> Arc<Self> {
-                let meta = DriverMetadataBuilder::new(
-                    "sqlserver",
-                    "SQL Server",
-                    DatabaseCategory::Relational,
-                    QueryLanguage::Sql,
-                )
-                .capabilities(DriverCapabilities::TRANSACTIONS)
-                .build();
-                Arc::new(Self {
-                    meta,
-                    calls: Mutex::new(Vec::new()),
-                })
-            }
-
-            fn recorded_calls(&self) -> Vec<String> {
-                self.calls.lock().unwrap().clone()
-            }
-        }
-
-        impl dbflux_core::Connection for MssqlRecordingConnection {
-            fn metadata(&self) -> &dbflux_core::DriverMetadata {
-                &self.meta
-            }
-            fn ping(&self) -> Result<(), dbflux_core::DbError> {
-                Ok(())
-            }
-            fn close(&mut self) -> Result<(), dbflux_core::DbError> {
-                Ok(())
-            }
-            #[expect(
-                clippy::unwrap_in_result,
-                reason = "test fixture: the existing panic-on-poison policy is retained for this mutex"
-            )]
-            fn execute(
-                &self,
-                req: &dbflux_core::QueryRequest,
-            ) -> Result<QueryResult, dbflux_core::DbError> {
-                self.calls.lock().unwrap().push(req.sql.clone());
-                Ok(QueryResult::empty())
-            }
-            fn cancel(
-                &self,
-                _handle: &dbflux_core::QueryHandle,
-            ) -> Result<(), dbflux_core::DbError> {
-                Ok(())
-            }
-            fn schema(&self) -> Result<SchemaSnapshot, dbflux_core::DbError> {
-                Err(dbflux_core::DbError::NotSupported("stub".to_string()))
-            }
-            fn kind(&self) -> DbKind {
-                DbKind::SqlServer
-            }
-            fn schema_loading_strategy(&self) -> SchemaLoadingStrategy {
-                SchemaLoadingStrategy::SingleDatabase
-            }
-            fn dialect(&self) -> &dyn dbflux_core::SqlDialect {
-                static D: MssqlDialect = MssqlDialect;
-                &D
-            }
-            fn query_generator(&self) -> Option<&dyn dbflux_core::QueryGenerator> {
-                None
-            }
-        }
 
         struct PgRecordingConnection {
             meta: dbflux_core::DriverMetadata,
@@ -1444,37 +1144,6 @@ mod tests {
         }
 
         // F-R4-1: MSSQL — SELECT must contain "ORDER BY 1" before "OFFSET 0 ROWS FETCH NEXT".
-        #[test]
-        fn mssql_sample_rows_includes_order_by_before_offset_fetch() {
-            let conn = MssqlRecordingConnection::new();
-            let conn_ref = Arc::clone(&conn);
-            let spec = delete_spec("orders");
-
-            fetch_sample_rows(conn as Arc<dyn dbflux_core::Connection>, &spec, |_| {});
-
-            let calls = conn_ref.recorded_calls();
-            assert_eq!(calls.len(), 1, "expected exactly one SELECT call");
-            let sql = &calls[0];
-
-            let order_by_pos = sql.to_ascii_uppercase().find("ORDER BY 1");
-            let offset_pos = sql.to_ascii_uppercase().find("OFFSET");
-
-            assert!(
-                order_by_pos.is_some(),
-                "MSSQL sample rows SELECT must contain ORDER BY 1; got: {}",
-                sql
-            );
-            assert!(
-                offset_pos.is_some(),
-                "MSSQL sample rows SELECT must contain OFFSET clause; got: {}",
-                sql
-            );
-            assert!(
-                order_by_pos.unwrap() < offset_pos.unwrap(),
-                "ORDER BY 1 must precede OFFSET clause; got: {}",
-                sql
-            );
-        }
 
         // F-R4-1: PostgreSQL — SELECT must contain "ORDER BY 1" before "LIMIT".
         #[test]
@@ -1508,5 +1177,189 @@ mod tests {
                 sql
             );
         }
+    }
+
+    // DR-9.1: AND group with all PK cols as direct Eq children → true.
+    //   filter = a = 1 AND b = 2, pk_cols = ["a", "b"] → true
+    #[test]
+    fn filter_with_and_group_containing_all_pk_cols_eq_is_pk_unique() {
+        let filter = Some(and_group(vec![pred_eq("a"), pred_eq("b")]));
+        assert!(
+            filter_is_pk_unique(&filter, &["a", "b"]),
+            "AND group with all PK cols as direct Eq children must be PK-unique"
+        );
+    }
+
+    // DR-9.1: AND group missing one PK col → false.
+    //   filter = a = 1 AND c = 3, pk_cols = ["a", "b"] → false
+    #[test]
+    fn filter_with_and_group_missing_pk_col_is_not_pk_unique() {
+        let filter = Some(and_group(vec![pred_eq("a"), pred_eq("c")]));
+        assert!(
+            !filter_is_pk_unique(&filter, &["a", "b"]),
+            "AND group missing PK col 'b' must not be PK-unique"
+        );
+    }
+
+    // Single Eq predicate matches 1-column PK → true.
+    #[test]
+    fn single_eq_predicate_for_single_pk_col_is_pk_unique() {
+        let filter = Some(pred_eq("id"));
+        assert!(filter_is_pk_unique(&filter, &["id"]));
+    }
+
+    // Single non-Eq predicate for PK → false.
+    #[test]
+    fn single_neq_predicate_is_not_pk_unique() {
+        let filter = Some(pred_ne("id"));
+        assert!(!filter_is_pk_unique(&filter, &["id"]));
+    }
+
+    // None filter is never PK-unique.
+    #[test]
+    fn none_filter_is_not_pk_unique() {
+        assert!(!filter_is_pk_unique(&None, &["id"]));
+    }
+
+    // Empty pk_cols → never PK-unique.
+    #[test]
+    fn empty_pk_cols_is_not_pk_unique() {
+        let filter = Some(pred_eq("id"));
+        assert!(!filter_is_pk_unique(&filter, &[]));
+    }
+
+    #[test]
+    fn mutation_preview_handoff_reports_and_drains_warning_metadata() {
+        let mut result = QueryResult::empty();
+        result.set_unsupported_types(["bit".to_string(), "bit".to_string()]);
+
+        let mut summaries = Vec::new();
+        let _ = sample_rows_from_result(&mut result, |warning| summaries.push(warning.summary));
+
+        assert_eq!(
+            summaries,
+            ["Unsupported database type 'bit' in mutation preview result"]
+        );
+        assert!(result.take_unsupported_types().is_empty());
+    }
+
+    // AND group where one child is a non-Eq predicate → false (mixed group rejected).
+    #[test]
+    fn and_group_with_non_eq_child_is_not_pk_unique() {
+        let filter = Some(and_group(vec![pred_eq("id"), pred_ne("status")]));
+        assert!(
+            !filter_is_pk_unique(&filter, &["id"]),
+            "AND group with non-Eq child must not be PK-unique"
+        );
+    }
+
+    // F-R3-6: classification helper — DELETE maps to Destructive, UPDATE maps to Write.
+    // The helper logic is inlined at the call site in mod.rs; these tests pin the mapping
+    // to prevent regression without requiring a GPUI context.
+    #[test]
+    fn update_spec_classifies_as_write() {
+        use dbflux_core::{
+            Assignment, AssignmentValue, MutationKind, ScalarLiteral, TableRef, VisualMutationSpec,
+        };
+
+        let spec = VisualMutationSpec {
+            from: TableRef {
+                schema: None,
+                name: "t".to_string(),
+            },
+            filter: None,
+            kind: MutationKind::Update {
+                assignments: vec![Assignment {
+                    column: "col".to_string(),
+                    value: AssignmentValue::Literal(ScalarLiteral::Integer(1)),
+                }],
+            },
+        };
+
+        // The classification expression that lives in mod.rs — replicate the logic here.
+        let is_delete = matches!(spec.kind, MutationKind::Delete);
+        assert!(!is_delete, "UPDATE must not be classified as Delete");
+    }
+
+    #[test]
+    fn delete_spec_classifies_as_destructive() {
+        use dbflux_core::{MutationKind, TableRef, VisualMutationSpec};
+
+        let spec = VisualMutationSpec {
+            from: TableRef {
+                schema: None,
+                name: "t".to_string(),
+            },
+            filter: None,
+            kind: MutationKind::Delete,
+        };
+
+        let is_delete = matches!(spec.kind, MutationKind::Delete);
+        assert!(
+            is_delete,
+            "DELETE must be classified as Destructive (is_delete=true)"
+        );
+    }
+
+    // F-R3-3: DELETE with PK-unique filter + est_rows=Some(1) → Light modal.
+    #[test]
+    fn delete_with_pk_unique_filter_and_count_one_uses_light_modal() {
+        use dbflux_core::{MutationKind, TableRef, VisualMutationSpec};
+
+        use super::{PendingMutationModal, build_pending_modal};
+
+        let spec = VisualMutationSpec {
+            from: TableRef {
+                schema: None,
+                name: "orders".to_string(),
+            },
+            filter: Some(pred_eq("id")),
+            kind: MutationKind::Delete,
+        };
+
+        let modal = build_pending_modal(
+            &spec,
+            "DELETE FROM orders WHERE id = $1".to_string(),
+            Some(1),
+            vec!["id".to_string()],
+            None,
+            &["id"],
+        );
+
+        assert!(
+            matches!(modal, PendingMutationModal::Light(_)),
+            "PK-unique DELETE with est_rows=Some(1) must use Light modal"
+        );
+    }
+
+    // F-R3-3: DELETE with count_state still Pending (est_rows=None) → Hard modal.
+    #[test]
+    fn delete_with_count_none_falls_back_to_hard_modal() {
+        use dbflux_core::{MutationKind, TableRef, VisualMutationSpec};
+
+        use super::{PendingMutationModal, build_pending_modal};
+
+        let spec = VisualMutationSpec {
+            from: TableRef {
+                schema: None,
+                name: "orders".to_string(),
+            },
+            filter: Some(pred_eq("id")),
+            kind: MutationKind::Delete,
+        };
+
+        let modal = build_pending_modal(
+            &spec,
+            "DELETE FROM orders WHERE id = $1".to_string(),
+            None,
+            vec!["id".to_string()],
+            None,
+            &["id"],
+        );
+
+        assert!(
+            matches!(modal, PendingMutationModal::Hard(_)),
+            "DELETE with est_rows=None must fall back to Hard modal (safety default)"
+        );
     }
 }

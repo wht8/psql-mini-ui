@@ -373,32 +373,6 @@ mod tests {
         assert!(ids.iter().any(|id| id == "chart-toolbar-save"), "{ids:?}");
     }
 
-    /// Keys for controls that were removed because the feature behind them
-    /// does not exist. No shipped catalog may keep them.
-    #[test]
-    fn removed_placeholder_keys_are_absent_from_every_catalog() {
-        let removed = [
-            "document.chart.toast.png_export_coming",
-            "document.data.grid.export.png_coming_soon",
-            "document.dashboard.configure.action.export_png",
-            "chart.point_inspector.annotate",
-            "chart.point_inspector.copy_as_query",
-            "chart.point_inspector.coming_soon",
-        ];
-
-        for language in dbflux_i18n::Language::available() {
-            let locale = language.locale_code();
-
-            for key in removed {
-                assert_eq!(
-                    dbflux_i18n::t!(key, locale = locale),
-                    format!("{locale}.{key}"),
-                    "catalog {locale} still defines {key}"
-                );
-            }
-        }
-    }
-
     /// Verify the resolved-window priority logic: when `resolved_window` is `Some`,
     /// the chart view x-bounds fallback must not be used.
     #[test]

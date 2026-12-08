@@ -248,8 +248,6 @@ fn start_chunked_delete(fixture: &Fixture, window: &mut VisualTestContext) {
     window.update(|window, app| {
         fixture.panel.update(app, |panel, cx| {
             panel.pending_mutation_exec = Some(PendingMutationExec {
-                #[cfg(feature = "telemetry")]
-                usage: None,
                 spec: dbflux_core::VisualMutationSpec {
                     from: TableRef::with_schema("public", "orders"),
                     filter: None,

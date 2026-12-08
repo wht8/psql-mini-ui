@@ -640,20 +640,6 @@ fn db_kind_to_str(kind: DbKind) -> String {
     match kind {
         DbKind::Postgres => "Postgres",
         DbKind::SQLite => "SQLite",
-        DbKind::MySQL => "MySQL",
-        DbKind::MariaDB => "MariaDB",
-        DbKind::MongoDB => "MongoDB",
-        DbKind::Redis => "Redis",
-        DbKind::DynamoDB => "DynamoDB",
-        DbKind::CloudWatchLogs => "CloudWatchLogs",
-        DbKind::InfluxDB => "InfluxDB",
-        DbKind::SqlServer => "SqlServer",
-        DbKind::Redshift => "Redshift",
-        DbKind::S3 => "S3",
-        DbKind::ClickHouse => "ClickHouse",
-        DbKind::Turso => "Turso",
-        DbKind::DuckDB => "DuckDB",
-        DbKind::AwsSecrets => "AwsSecrets",
     }
     .to_string()
 }
@@ -662,20 +648,6 @@ fn str_to_db_kind(s: &str) -> Option<DbKind> {
     match s {
         "Postgres" => Some(DbKind::Postgres),
         "SQLite" => Some(DbKind::SQLite),
-        "MySQL" => Some(DbKind::MySQL),
-        "MariaDB" => Some(DbKind::MariaDB),
-        "MongoDB" => Some(DbKind::MongoDB),
-        "Redis" => Some(DbKind::Redis),
-        "DynamoDB" => Some(DbKind::DynamoDB),
-        "CloudWatchLogs" => Some(DbKind::CloudWatchLogs),
-        "InfluxDB" => Some(DbKind::InfluxDB),
-        "SqlServer" => Some(DbKind::SqlServer),
-        "Redshift" => Some(DbKind::Redshift),
-        "S3" => Some(DbKind::S3),
-        "ClickHouse" => Some(DbKind::ClickHouse),
-        "Turso" => Some(DbKind::Turso),
-        "DuckDB" => Some(DbKind::DuckDB),
-        "AwsSecrets" => Some(DbKind::AwsSecrets),
         _ => None,
     }
 }
@@ -684,19 +656,6 @@ fn default_db_config_for_kind(kind: DbKind) -> dbflux_core::DbConfig {
     match kind {
         DbKind::Postgres => dbflux_core::DbConfig::default_postgres(),
         DbKind::SQLite => dbflux_core::DbConfig::default_sqlite(),
-        DbKind::MySQL | DbKind::MariaDB => dbflux_core::DbConfig::default_mysql(),
-        DbKind::MongoDB => dbflux_core::DbConfig::default_mongodb(),
-        DbKind::Redis => dbflux_core::DbConfig::default_redis(),
-        DbKind::DynamoDB => dbflux_core::DbConfig::default_dynamodb(),
-        DbKind::CloudWatchLogs => dbflux_core::DbConfig::default_cloudwatch_logs(),
-        DbKind::InfluxDB => dbflux_core::DbConfig::default_influxdb(),
-        DbKind::SqlServer => dbflux_core::DbConfig::default_sqlserver(),
-        DbKind::Redshift => dbflux_core::DbConfig::default_redshift(),
-        DbKind::S3 => dbflux_core::DbConfig::default_s3(),
-        DbKind::ClickHouse => dbflux_core::DbConfig::default_clickhouse(),
-        DbKind::Turso => dbflux_core::DbConfig::default_turso(),
-        DbKind::DuckDB => dbflux_core::DbConfig::default_duckdb(),
-        DbKind::AwsSecrets => dbflux_core::DbConfig::default_aws_secrets(),
     }
 }
 
@@ -1533,28 +1492,19 @@ fn font_size_from_storage(size: f64, default: f32) -> f32 {
 
 fn general_settings_theme_to_storage(theme: dbflux_core::ThemeSetting) -> &'static str {
     match theme {
-        dbflux_core::ThemeSetting::System => "system",
-        dbflux_core::ThemeSetting::Dark => "dark",
         dbflux_core::ThemeSetting::Light => "light",
     }
 }
 
-fn theme_setting_from_storage(theme: &str) -> dbflux_core::ThemeSetting {
-    match theme {
-        "system" => dbflux_core::ThemeSetting::System,
-        "light" => dbflux_core::ThemeSetting::Light,
-        _ => dbflux_core::ThemeSetting::Dark,
-    }
+/// Every stored theme loads as the light palette, the only one this fork ships.
+fn theme_setting_from_storage(_theme: &str) -> dbflux_core::ThemeSetting {
+    dbflux_core::ThemeSetting::Light
 }
 
 /// Maps a storage `language` string to a `GeneralSettings::language` value.
 ///
-/// The value passes through unvalidated on purpose: the supported set of
-/// languages is derived from the translation catalogs in `dbflux_i18n`, and
-/// this app/core layer must not duplicate it. `dbflux_i18n::resolve` treats
-/// any unrecognized value as "follow the system locale", so a stale or
-/// not-yet-shipped language code degrades safely instead of being erased
-/// here and losing the user's choice across an upgrade cycle.
+/// The value passes through unvalidated on purpose: this fork shows English
+/// only and ignores it, but keeping it lets the stored row round-trip.
 fn language_setting_from_storage(language: &str) -> String {
     language.to_string()
 }
@@ -2441,15 +2391,14 @@ fn load_ssh_tunnels(
 #[cfg(test)]
 mod tests {
     use super::{
-        HookDefinitionSave, db_kind_to_str, default_db_config_for_kind,
-        general_settings_theme_to_storage, load_config, save_hook_definitions, save_profiles,
-        save_services, save_ssh_tunnels, str_to_db_kind, theme_setting_from_storage,
+        HookDefinitionSave, load_config, save_hook_definitions, save_profiles, save_services,
+        save_ssh_tunnels,
     };
     use dbflux_core::{
         AccessKind, ConnectionHook, ConnectionHookBindings, ConnectionHooks, ConnectionProfile,
-        DbConfig, DbKind, GeneralSettings, HookExecutionMode, HookFailureMode, HookKind,
-        LuaCapabilities, RpcServiceKind, ScriptLanguage, ScriptSource, ServiceConfig,
-        SshAuthMethod, SshTunnelConfig, SshTunnelProfile, ThemeSetting,
+        DbConfig, GeneralSettings, HookExecutionMode, HookFailureMode, HookKind, LuaCapabilities,
+        RpcServiceKind, ScriptLanguage, ScriptSource, ServiceConfig, SshAuthMethod,
+        SshTunnelConfig, SshTunnelProfile,
     };
     use dbflux_storage::bootstrap::StorageRuntime;
     use dbflux_storage::repositories::general_settings::GeneralSettingsDto;
@@ -3143,146 +3092,6 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn default_db_config_for_kind_maps_mariadb_to_mysql_config() {
-        assert!(matches!(
-            default_db_config_for_kind(DbKind::MariaDB),
-            DbConfig::MySQL { .. }
-        ));
-        assert!(matches!(
-            default_db_config_for_kind(DbKind::MySQL),
-            DbConfig::MySQL { .. }
-        ));
-    }
-
-    #[test]
-    fn default_db_config_for_kind_maps_influxdb_to_influx_config() {
-        assert!(matches!(
-            default_db_config_for_kind(DbKind::InfluxDB),
-            DbConfig::InfluxDB { .. }
-        ));
-    }
-
-    #[test]
-    fn clickhouse_kind_and_default_config_use_canonical_storage_name() {
-        assert_eq!(db_kind_to_str(DbKind::ClickHouse), "ClickHouse");
-        assert_eq!(str_to_db_kind("ClickHouse"), Some(DbKind::ClickHouse));
-        assert!(matches!(
-            default_db_config_for_kind(DbKind::ClickHouse),
-            DbConfig::ClickHouse {
-                ref url,
-                ref user,
-                ref database,
-                request_timeout_seconds: None,
-            } if url == "http://localhost:8123" && user == "default" && database == "default"
-        ));
-    }
-
-    #[test]
-    fn theme_setting_storage_round_trip_supports_system_dark_and_light() {
-        assert_eq!(
-            general_settings_theme_to_storage(ThemeSetting::System),
-            "system"
-        );
-        assert_eq!(
-            general_settings_theme_to_storage(ThemeSetting::Dark),
-            "dark"
-        );
-        assert_eq!(
-            general_settings_theme_to_storage(ThemeSetting::Light),
-            "light"
-        );
-
-        assert_eq!(theme_setting_from_storage("system"), ThemeSetting::System);
-        assert_eq!(theme_setting_from_storage("dark"), ThemeSetting::Dark);
-        assert_eq!(theme_setting_from_storage("light"), ThemeSetting::Light);
-    }
-
-    #[test]
-    fn legacy_mirage_theme_storage_value_reads_back_as_dark() {
-        assert_eq!(theme_setting_from_storage("mirage"), ThemeSetting::Dark);
-    }
-
-    #[test]
-    fn invalid_theme_storage_value_falls_back_to_dark_without_touching_other_settings() {
-        let dto = GeneralSettingsDto {
-            id: 1,
-            theme: "twilight".to_string(),
-            restore_session_on_startup: 0,
-            reopen_last_connections: 1,
-            default_focus_on_startup: "last_tab".to_string(),
-            max_history_entries: 222,
-            auto_save_interval_ms: 999,
-            default_refresh_policy: "interval".to_string(),
-            default_refresh_interval_secs: 15,
-            max_concurrent_background_tasks: 4,
-            auto_refresh_pause_on_error: 0,
-            auto_refresh_only_if_visible: 1,
-            confirm_dangerous_queries: 0,
-            dangerous_requires_where: 0,
-            dangerous_requires_preview: 1,
-            style: "default".to_string(),
-            schema_snapshot_retention: 10,
-            object_preview_size_limit_mib: 10,
-            language: String::new(),
-            key_value_size_limit_mib: 10,
-            vim_mode: 0,
-            editor_row_limit: 10_000,
-            vim_leader: "space".to_string(),
-            ui_font_family: None,
-            ui_font_size: 13.0,
-            editor_font_family: None,
-            editor_font_size: 13.0,
-            grid_font_family: None,
-            grid_font_size: 12.5,
-            toast_auto_dismiss_secs: 8,
-            table_alias_completion: 1,
-            table_alias_use_as: 0,
-            grid_fk_labels: 0,
-            scrollbar_visibility: "while_scrolling".to_string(),
-            workspace_inspector_width_px: None,
-            accent_dark: None,
-            accent_light: None,
-            mcp_approval_notifications: 1,
-            reduce_motion: 0,
-            key_hints_enabled: 1,
-            key_hints_style: "island".to_string(),
-            key_hints_delay_ms: 200,
-            key_hints_order: "keymap".to_string(),
-            key_hints_scope: "leader_only".to_string(),
-            updated_at: String::new(),
-        };
-
-        let runtime = StorageRuntime::in_memory().expect("in-memory storage runtime");
-        runtime
-            .general_settings()
-            .upsert(&dto)
-            .expect("save general settings dto");
-
-        let loaded = load_config(&runtime).expect("load configuration");
-
-        assert_eq!(loaded.general_settings.theme, ThemeSetting::Dark);
-        assert!(!loaded.general_settings.restore_session_on_startup);
-        assert!(loaded.general_settings.reopen_last_connections);
-        assert_eq!(
-            loaded.general_settings.default_focus_on_startup,
-            dbflux_core::StartupFocus::LastTab
-        );
-        assert_eq!(loaded.general_settings.max_history_entries, 222);
-        assert_eq!(loaded.general_settings.auto_save_interval_ms, 999);
-        assert_eq!(
-            loaded.general_settings.default_refresh_policy,
-            dbflux_core::RefreshPolicySetting::Interval
-        );
-        assert_eq!(loaded.general_settings.default_refresh_interval_secs, 15);
-        assert_eq!(loaded.general_settings.max_concurrent_background_tasks, 4);
-        assert!(!loaded.general_settings.auto_refresh_pause_on_error);
-        assert!(loaded.general_settings.auto_refresh_only_if_visible);
-        assert!(!loaded.general_settings.confirm_dangerous_queries);
-        assert!(!loaded.general_settings.dangerous_requires_where);
-        assert!(loaded.general_settings.dangerous_requires_preview);
-    }
-
     fn shipped_locale_ids() -> Vec<String> {
         let locales_dir =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../dbflux_i18n/locales");
@@ -3456,30 +3265,6 @@ mod tests {
             serde_json::from_value::<GeneralSettings>(value).is_err(),
             "zero must not be accepted as an editor row limit"
         );
-    }
-
-    #[test]
-    fn save_general_settings_persists_system_without_mutating_fonts_or_other_fields() {
-        let settings = GeneralSettings {
-            theme: ThemeSetting::System,
-            max_history_entries: 77,
-            auto_save_interval_ms: 1234,
-            ..Default::default()
-        };
-
-        let runtime = StorageRuntime::in_memory().expect("in-memory storage runtime");
-
-        super::save_general_settings(&runtime, &settings).expect("save general settings");
-
-        let dto = runtime
-            .general_settings()
-            .get()
-            .expect("load saved dto")
-            .expect("general settings row");
-
-        assert_eq!(dto.theme, "system");
-        assert_eq!(dto.max_history_entries, 77);
-        assert_eq!(dto.auto_save_interval_ms, 1234);
     }
 
     #[test]
@@ -4485,16 +4270,6 @@ mod tests {
             loaded.services[0].resolved_api_contract(),
             dbflux_core::ServiceRpcApiContract::new("driver_rpc", 1, 1)
         );
-    }
-
-    #[test]
-    fn turso_kind_maps_to_an_empty_url_default_config() {
-        assert_eq!(db_kind_to_str(DbKind::Turso), "Turso");
-        assert_eq!(str_to_db_kind("Turso"), Some(DbKind::Turso));
-        assert!(matches!(
-            default_db_config_for_kind(DbKind::Turso),
-            DbConfig::Turso { ref url } if url.is_empty()
-        ));
     }
 
     mod round_trips {

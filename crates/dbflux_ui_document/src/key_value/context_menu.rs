@@ -624,51 +624,6 @@ mod tests {
     use super::{KvMenuAction, KvMenuItem};
     use dbflux_components::icons::AppIcon;
 
-    const CONTEXT_MENU_KEYS: &[&str] = &[
-        "document.key_value.context_menu.add_entry",
-        "document.key_value.context_menu.add_member",
-        "document.key_value.context_menu.copy_as_command",
-        "document.key_value.context_menu.copy_entry",
-        "document.key_value.context_menu.copy_key",
-        "document.key_value.context_menu.copy_member",
-        "document.key_value.context_menu.copy_value",
-        "document.key_value.context_menu.delete_entry",
-        "document.key_value.context_menu.delete_key",
-        "document.key_value.context_menu.delete_member",
-        "document.key_value.context_menu.edit_member",
-        "document.key_value.context_menu.edit_value",
-        "document.key_value.context_menu.new_key",
-        "document.key_value.context_menu.rename",
-        "document.key_value.context_menu.show_as_tree",
-        "document.key_value.context_menu.show_as_list",
-        "document.key_value.context_menu.close_claim",
-        "document.key_value.context_menu.view_as",
-        "document.key_value.context_menu.decompression",
-    ];
-
-    #[test]
-    fn key_value_context_menu_keys_resolve_in_both_locales() {
-        for key in CONTEXT_MENU_KEYS {
-            let english = dbflux_i18n::t!(key, locale = "en");
-            let spanish = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(english, *key, "English translation missing for {key}");
-            assert_ne!(spanish, *key, "Spanish translation missing for {key}");
-            assert_ne!(
-                english,
-                format!("en.{key}"),
-                "English translation missing for {key}"
-            );
-            assert_ne!(
-                spanish,
-                format!("es.{key}"),
-                "Spanish translation missing for {key}"
-            );
-        }
-    }
-
     #[test]
     fn key_value_context_menu_label_round_trips_translated_value() {
         let item = KvMenuItem {

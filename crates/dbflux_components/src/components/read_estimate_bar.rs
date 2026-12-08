@@ -441,30 +441,4 @@ mod tests {
         let covered: f32 = bar.segments.iter().map(|(fraction, _)| fraction).sum();
         assert!((covered - 1.0).abs() < 1e-4, "{covered}");
     }
-
-    #[test]
-    fn estimate_keys_resolve_in_every_locale() {
-        for key in [
-            "components.read_estimate.lead",
-            "components.read_estimate.lead_upper",
-            "components.read_estimate.row_groups",
-            "components.read_estimate.parts",
-            "components.read_estimate.granules",
-            "components.read_estimate.rows",
-            "components.read_estimate.more.one",
-            "components.read_estimate.more.many",
-        ] {
-            let english = dbflux_i18n::t!(key, locale = "en");
-            assert!(
-                !english.is_empty() && !english.ends_with(key),
-                "en misses {key}"
-            );
-
-            for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-                // A key missing from a catalog falls back to English.
-                let text = dbflux_i18n::t!(key, locale = locale);
-                assert_ne!(text, english, "{locale} misses {key}");
-            }
-        }
-    }
 }

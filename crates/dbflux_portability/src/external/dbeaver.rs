@@ -150,33 +150,6 @@ fn map_connection(
             )
         }
 
-        "mysql" | "mariadb" => {
-            let (use_uri, uri, host, port, database) =
-                connection_shape(configuration, is_url_mode, 3306)?;
-            let kind = if provider == "mariadb" {
-                DbKind::MariaDB
-            } else {
-                DbKind::MySQL
-            };
-            (
-                DbConfig::MySQL {
-                    use_uri,
-                    uri,
-                    host,
-                    port,
-                    user: user.unwrap_or_default(),
-                    database: Some(database).filter(|d| !d.is_empty()),
-                    ssl_mode: None,
-                    ssl_root_cert_path: None,
-                    ssl_client_cert_path: None,
-                    ssl_client_key_path: None,
-                    ssh_tunnel: None,
-                    ssh_tunnel_profile_id: None,
-                },
-                kind,
-            )
-        }
-
         "sqlite" => {
             // DbConfig::SQLite has no URI mode, unlike the other drivers here;
             // a URL-configured sqlite connection cannot be represented and is
@@ -197,77 +170,6 @@ fn map_connection(
                     connection_id: None,
                 },
                 DbKind::SQLite,
-            )
-        }
-
-        "mongodb" => {
-            let (use_uri, uri, host, port, database) =
-                connection_shape(configuration, is_url_mode, 27017)?;
-            (
-                DbConfig::MongoDB {
-                    use_uri,
-                    uri,
-                    host,
-                    port,
-                    user: user.clone().filter(|u| !u.is_empty()),
-                    database: Some(database).filter(|d| !d.is_empty()),
-                    auth_database: None,
-                    ssl_mode: None,
-                    ssl_root_cert_path: None,
-                    ssl_client_cert_path: None,
-                    ssl_client_key_path: None,
-                    ssh_tunnel: None,
-                    ssh_tunnel_profile_id: None,
-                },
-                DbKind::MongoDB,
-            )
-        }
-
-        "redis" => {
-            let (use_uri, uri, host, port, _database) =
-                connection_shape(configuration, is_url_mode, 6379)?;
-            (
-                DbConfig::Redis {
-                    use_uri,
-                    uri,
-                    host,
-                    port,
-                    user: user.clone().filter(|u| !u.is_empty()),
-                    database: None,
-                    tls: false,
-                    ssl_mode: None,
-                    ssl_root_cert_path: None,
-                    ssl_client_cert_path: None,
-                    ssl_client_key_path: None,
-                    ssh_tunnel: None,
-                    ssh_tunnel_profile_id: None,
-                    topology: None,
-                    sentinel_master_name: None,
-                    additional_nodes: None,
-                },
-                DbKind::Redis,
-            )
-        }
-
-        "mssqlserver" | "sqlserver" => {
-            let (use_uri, uri, host, port, database) =
-                connection_shape(configuration, is_url_mode, 1433)?;
-            (
-                DbConfig::SqlServer {
-                    use_uri,
-                    uri,
-                    host,
-                    port,
-                    user: user.unwrap_or_default(),
-                    database: Some(database).filter(|d| !d.is_empty()),
-                    instance: None,
-                    ssl_mode: None,
-                    trust_server_certificate: false,
-                    ssl_root_cert_path: None,
-                    ssh_tunnel: None,
-                    ssh_tunnel_profile_id: None,
-                },
-                DbKind::SqlServer,
             )
         }
 
@@ -428,32 +330,6 @@ mod tests {
                 assert!(!use_uri);
             }
             other => panic!("expected Postgres config, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn tolerant_string_port() {
-        let json = r#"{
-            "connections": {
-                "conn-1": {
-                    "provider": "mysql",
-                    "name": "Demo MySQL",
-                    "configuration": {
-                        "host": "db.example.invalid",
-                        "port": "3307",
-                        "database": "app",
-                        "configurationType": "MANUAL",
-                        "auth-properties": { "user": "demo" }
-                    }
-                }
-            }
-        }"#;
-
-        let outcome = parse_bytes(json);
-        assert_eq!(outcome.candidates.len(), 1);
-        match &outcome.candidates.first().expect("candidate").config {
-            DbConfig::MySQL { port, .. } => assert_eq!(*port, 3307),
-            other => panic!("expected MySQL config, got {other:?}"),
         }
     }
 

@@ -666,40 +666,4 @@ mod tests {
             )
         );
     }
-
-    #[test]
-    fn value_source_keys_resolve_in_both_locales() {
-        let keys = [
-            "components.value_source.literal",
-            "components.value_source.env",
-            "components.value_source.dotenv",
-            "components.value_source.file",
-            "components.value_source.secret",
-            "components.value_source.parameter",
-            "components.value_source.auth",
-            "components.value_source.json_key_placeholder",
-            "components.value_source.placeholder.env",
-            "components.value_source.placeholder.dotenv",
-            "components.value_source.placeholder.file",
-            "components.value_source.hint.env",
-            "components.value_source.hint.file",
-            "components.value_source.hint.file_with_key",
-            "components.value_source.hint.dotenv",
-            "components.value_source.hint.dotenv_missing_key",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn value_source_env_differs_between_locales() {
-        let en = dbflux_i18n::t!("components.value_source.env", locale = "en");
-        let es = dbflux_i18n::t!("components.value_source.env", locale = "es");
-        assert_ne!(en, es);
-    }
 }

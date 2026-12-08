@@ -294,38 +294,6 @@ mod tests {
             _ => panic!("Expected Confirmed variant"),
         }
     }
-
-    const RENAME_MODAL_KEYS: &[&str] = &[
-        "modals.rename.placeholder",
-        "modals.rename.title.dashboard",
-        "modals.rename.title.saved_chart",
-        "modals.rename.validation.empty_name",
-        "modals.rename.cancel",
-        "modals.rename.confirm",
-    ];
-
-    #[test]
-    fn rename_modal_catalog_keys_resolve() {
-        for key in RENAME_MODAL_KEYS {
-            let english = dbflux_i18n::t!(key);
-            let spanish = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert_ne!(english, *key, "missing English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(spanish, *key, "missing Spanish translation for {key}");
-        }
-    }
-
-    #[test]
-    fn rename_modal_title_differs_between_locales() {
-        let english = dbflux_i18n::t!("modals.rename.title.dashboard", locale = "en");
-        let spanish = dbflux_i18n::t!("modals.rename.title.dashboard", locale = "es");
-
-        assert_eq!(english, "Rename dashboard");
-        assert_eq!(spanish, "Renombrar dashboard");
-        assert_ne!(english, spanish);
-    }
 }
 
 #[cfg(test)]

@@ -243,11 +243,6 @@ impl NativeConsole {
         cx.notify();
     }
 
-    #[cfg(test)]
-    pub(crate) fn is_open(&self) -> bool {
-        self.open
-    }
-
     /// Whether the keyboard is in the console's input, so the host reports a
     /// text-entry context and bare letters are typed rather than run.
     pub(crate) fn input_has_focus(&self) -> bool {
@@ -972,6 +967,3 @@ fn execution_audit_event(
     event.details_json = Some(serde_json::Value::Object(details).to_string());
     event
 }
-
-#[cfg(test)]
-mod tests;

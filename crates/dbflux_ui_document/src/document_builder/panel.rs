@@ -248,16 +248,6 @@ impl DocumentBuilderPanel {
 
     // ---- state the grid reads --------------------------------------------
 
-    #[cfg(test)]
-    pub(crate) fn draft(&self) -> &BuilderDraft {
-        &self.draft
-    }
-
-    #[cfg(test)]
-    pub(crate) fn pipeline_text(&self) -> Option<String> {
-        self.pipeline.clone()
-    }
-
     pub(crate) fn skip(&self) -> Option<u64> {
         self.draft.skip
     }
@@ -579,19 +569,6 @@ impl DocumentBuilderPanel {
     /// The saved queries of the collection, as last sent by the grid.
     pub(crate) fn saved_queries(&self) -> &[SavedQueryEntry] {
         &self.saved_queries
-    }
-
-    #[cfg(test)]
-    pub(crate) fn set_query_name(
-        &mut self,
-        name: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.pending_name = None;
-        self.name_input.update(cx, |state, cx| {
-            state.set_value(name.to_string(), window, cx)
-        });
     }
 
     /// Whether Save can run: the query has a name and describes a spec.

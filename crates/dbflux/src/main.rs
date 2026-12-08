@@ -445,12 +445,6 @@ fn run_gui() {
         let theme_setting = general_settings.theme;
         let style_setting = general_settings.style;
 
-        let language = dbflux_i18n::resolve(
-            Some(general_settings.language.as_str()),
-            dbflux_i18n::detect_system_locale().as_deref(),
-        );
-        dbflux_i18n::set_locale(language);
-
         // Set up the density and font globals and apply the persisted
         // theme+style so radius tokens and fonts are correct from the very
         // first frame.
@@ -492,7 +486,6 @@ fn run_gui() {
 
         let window_result = cx.open_window(main_window_options, |window, cx| {
             let workspace = cx.new(|cx| Workspace::new(app_state.clone(), window, cx));
-            workspace.update(cx, |workspace, cx| workspace.start_update_flow(cx));
 
             // Publish a weak handle before the view is moved into `Root` so
             // both shutdown entry points (window close and SIGINT/SIGTERM)
@@ -556,38 +549,11 @@ fn run_gui() {
                 workspace.clone(),
                 window.window_handle(),
                 auth_token,
-                #[cfg(feature = "telemetry")]
-                app_state.downgrade(),
                 cx,
             );
             info!("IPC server started");
 
             dbflux_ui_base::ui_automation::install(window, cx);
-
-            // "Follow system" resolved against the app-level appearance
-            // before any window existed; the window's own appearance is
-            // the reliable source on Linux, so resolve once more here and
-            // again whenever the OS switches between light and dark.
-            if theme_setting == dbflux_core::ThemeSetting::System {
-                dbflux_ui::theme::apply_theme(theme_setting, style_setting, Some(window), cx);
-            }
-
-            let app_state_for_appearance = app_state.clone();
-            window
-                .observe_window_appearance(move |window, cx| {
-                    let settings = app_state_for_appearance.read(cx).general_settings();
-                    let (current_theme, current_style) = (settings.theme, settings.style);
-
-                    if current_theme == dbflux_core::ThemeSetting::System {
-                        dbflux_ui::theme::apply_theme(
-                            current_theme,
-                            current_style,
-                            Some(window),
-                            cx,
-                        );
-                    }
-                })
-                .detach();
 
             cx.new(|cx| Root::new(workspace, window, cx))
         });

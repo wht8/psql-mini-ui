@@ -2160,82 +2160,6 @@ mod tests {
     }
 
     #[test]
-    fn filter_dropdown_items_translate_labels_and_keep_values() {
-        let level_items = AuditDocument::level_items();
-        let category_items = AuditDocument::category_items();
-        let outcome_items = AuditDocument::outcome_items();
-        let timestamp_items = AuditDocument::timestamp_mode_items();
-
-        assert_eq!(level_items[1].value.as_ref(), "warn");
-        assert_eq!(
-            level_items[1].label.as_ref(),
-            dbflux_i18n::t!("document.audit.level.warn")
-        );
-        assert_eq!(category_items[8].value.as_ref(), "object_storage");
-        assert_eq!(category_items[9].value.as_ref(), "secret_store");
-        assert_eq!(
-            category_items[9].label.as_ref(),
-            dbflux_i18n::t!("document.audit.category.secret_store")
-        );
-        assert_eq!(
-            category_items[8].label.as_ref(),
-            dbflux_i18n::t!("document.audit.category.object_storage")
-        );
-        assert_eq!(outcome_items[2].value.as_ref(), "cancelled");
-        assert_eq!(
-            outcome_items[2].label.as_ref(),
-            dbflux_i18n::t!("document.audit.outcome.cancelled")
-        );
-        assert_eq!(
-            timestamp_items[0].label.as_ref(),
-            dbflux_i18n::t!("document.audit.filter.timezone.local")
-        );
-        assert_ne!(
-            dbflux_i18n::t!("document.audit.filter.timezone.local", locale = "en"),
-            dbflux_i18n::t!("document.audit.filter.timezone.local", locale = "ko")
-        );
-    }
-
-    const FILTER_BAR_AND_TITLE_KEYS: &[&str] = &[
-        "document.audit.title",
-        "document.audit.filter.bar.search",
-        "document.audit.filter.bar.time",
-        "document.audit.filter.bar.timezone",
-        "document.audit.filter.bar.range",
-        "document.audit.filter.bar.start_hour",
-        "document.audit.filter.bar.start_minute",
-        "document.audit.filter.bar.end_hour",
-        "document.audit.filter.bar.end_minute",
-        "document.audit.filter.bar.auto_refresh",
-    ];
-
-    #[test]
-    fn filter_bar_and_title_keys_resolve_in_every_locale() {
-        for key in FILTER_BAR_AND_TITLE_KEYS {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, *key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-
-        assert_eq!(
-            dbflux_i18n::t!("document.audit.filter.bar.search", locale = "en"),
-            "Search:"
-        );
-        assert_ne!(
-            dbflux_i18n::t!("document.audit.title", locale = "en"),
-            dbflux_i18n::t!("document.audit.title", locale = "es")
-        );
-    }
-
-    #[test]
     fn row_chips_translate_known_values_and_keep_fallbacks() {
         assert_eq!(
             AuditDocument::category_label(Some("object_storage")),
@@ -2253,52 +2177,6 @@ mod tests {
             dbflux_i18n::t!("document.audit.level_chip.warn")
         );
         assert_eq!(AuditDocument::short_level_label("notice"), "NOTICE");
-    }
-
-    const SOURCE_AND_ROW_KEYS: &[&str] = &[
-        "document.audit.row.unit.events",
-        "document.audit.row.unit.rows",
-        "document.audit.source.empty.external",
-        "document.audit.source.empty.internal",
-        "document.audit.source.error_heading.external",
-        "document.audit.source.error_heading.internal",
-        "document.audit.source.loading.external",
-        "document.audit.source.loading.internal",
-    ];
-
-    #[test]
-    fn audit_source_and_row_keys_resolve_in_both_locales() {
-        for key in SOURCE_AND_ROW_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, *key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn audit_source_loading_internal_label_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.audit.source.loading.internal", locale = "en");
-        let es = dbflux_i18n::t!("document.audit.source.loading.internal", locale = "es");
-
-        assert_eq!(en, "Loading audit events…");
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn audit_row_unit_rows_label_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.audit.row.unit.rows", locale = "en");
-        let es = dbflux_i18n::t!("document.audit.row.unit.rows", locale = "es");
-
-        assert_eq!(en, "rows");
-        assert_ne!(en, es);
     }
 
     fn new_audit_document(

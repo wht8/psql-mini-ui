@@ -415,19 +415,12 @@ impl DataGridPanel {
         }
 
         if std::mem::take(&mut self.pending.refresh) {
-            #[cfg(feature = "telemetry")]
-            let usage = self.take_queued_builder_usage(cx);
             if std::mem::take(&mut self.pending.refresh_keeps_edits) {
                 self.refresh_keeping_edits(window, cx);
             } else if !self.rerun_nearest_neighbors(cx) {
                 // An auto-refresh tick over similar rows reads them again;
                 // every other source reads its page.
-                self.refresh_with_origin(
-                    window,
-                    cx,
-                    #[cfg(feature = "telemetry")]
-                    usage,
-                );
+                self.refresh_with_origin(window, cx);
             }
         }
 
@@ -4159,125 +4152,5 @@ mod tests {
         let mode = super::content_mode_for_result(false, DataViewMode::Document, true, false);
 
         assert_eq!(mode, DataGridContentMode::EmptyFallback);
-    }
-
-    const DATA_GRID_TOOLBAR_KEYS: &[&str] = &[
-        "document.data.grid.toolbar.refresh",
-        "document.data.grid.toolbar.builder",
-        "document.data.grid.toolbar.switch_to_document",
-        "document.data.grid.toolbar.switch_to_table",
-        "document.data.grid.edit_bar.save",
-        "document.data.grid.edit_bar.revert",
-        "document.shared.refresh.off",
-        "document.shared.refresh.custom",
-    ];
-
-    #[test]
-    fn data_grid_toolbar_keys_resolve_in_both_locales() {
-        for key in DATA_GRID_TOOLBAR_KEYS {
-            let english = dbflux_i18n::t!(*key, locale = "en");
-            let spanish = dbflux_i18n::t!(*key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(english, *key, "English translation missing for {key}");
-            assert_ne!(spanish, *key, "Spanish translation missing for {key}");
-            assert_ne!(
-                english,
-                format!("en.{key}"),
-                "English translation missing for {key}"
-            );
-            assert_ne!(
-                spanish,
-                format!("es.{key}"),
-                "Spanish translation missing for {key}"
-            );
-        }
-    }
-
-    #[test]
-    fn data_grid_toolbar_refresh_differs_between_locales() {
-        let english = dbflux_i18n::t!("document.data.grid.toolbar.refresh", locale = "en");
-        let spanish = dbflux_i18n::t!("document.data.grid.toolbar.refresh", locale = "es");
-
-        assert_eq!(english, "Refresh");
-        assert_eq!(spanish, "Actualizar");
-        assert_ne!(english, spanish);
-    }
-
-    const DATA_GRID_STATUS_EXPORT_KEYS: &[&str] = &[
-        "document.data.grid.editing.aggregated",
-        "document.data.grid.editing.no_primary_key",
-        "document.data.grid.editing.not_single_table",
-        "document.data.grid.loading",
-        "document.data.grid.empty",
-        "document.data.grid.views.table",
-        "document.data.grid.views.chart",
-        "document.data.grid.views.json",
-        "document.data.grid.views.text",
-        "document.data.grid.views.raw",
-        "document.data.grid.views.truncated",
-        "document.data.grid.views.empty",
-        "document.data.grid.status.executed",
-        "document.data.grid.status.affected_rows.one",
-        "document.data.grid.status.affected_rows.many",
-        "document.data.grid.status.rows.one",
-        "document.data.grid.status.rows.many",
-        "document.data.grid.status.pending_changes.one",
-        "document.data.grid.status.pending_changes.many",
-        "document.data.grid.export.trigger",
-        "document.data.grid.export.save_as_file",
-        "document.data.grid.export.copy_to_clipboard",
-        "document.data.grid.export.export_all_rows",
-        "document.data.grid.export.format.csv",
-        "document.data.grid.export.format.json_lines",
-        "document.data.grid.export.format.json_pretty",
-        "document.data.grid.export.format.json_compact",
-        "document.data.grid.export.format.text",
-        "document.data.grid.export.format.binary",
-        "document.data.grid.export.format.hex",
-        "document.data.grid.export.format.base64",
-        "document.data.grid.pending.inserted.one",
-        "document.data.grid.pending.inserted.many",
-        "document.data.grid.pending.updated.one",
-        "document.data.grid.pending.updated.many",
-        "document.data.grid.pending.deleted.one",
-        "document.data.grid.pending.deleted.many",
-    ];
-
-    #[test]
-    fn data_grid_status_export_keys_resolve_in_both_locales() {
-        for key in DATA_GRID_STATUS_EXPORT_KEYS {
-            let english = dbflux_i18n::t!(*key, locale = "en");
-            let spanish = dbflux_i18n::t!(*key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(english, *key, "English translation missing for {key}");
-            assert_ne!(spanish, *key, "Spanish translation missing for {key}");
-            assert_ne!(
-                english,
-                format!("en.{key}"),
-                "English translation missing for {key}"
-            );
-            assert_ne!(
-                spanish,
-                format!("es.{key}"),
-                "Spanish translation missing for {key}"
-            );
-        }
-    }
-
-    #[test]
-    fn data_grid_export_menu_differs_between_locales() {
-        let save_en = dbflux_i18n::t!("document.data.grid.export.save_as_file", locale = "en");
-        let save_es = dbflux_i18n::t!("document.data.grid.export.save_as_file", locale = "es");
-        let copy_en = dbflux_i18n::t!("document.data.grid.export.copy_to_clipboard", locale = "en");
-        let copy_es = dbflux_i18n::t!("document.data.grid.export.copy_to_clipboard", locale = "es");
-
-        assert_eq!(save_en, "Save loaded rows as file");
-        assert_ne!(save_en, save_es);
-        assert_eq!(copy_en, "Copy loaded rows to clipboard");
-        assert_ne!(copy_en, copy_es);
     }
 }

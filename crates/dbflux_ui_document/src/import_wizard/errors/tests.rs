@@ -227,48 +227,6 @@ fn a_sheet_problem_goes_through_the_load_failure_block() {
 }
 
 #[test]
-fn the_spreadsheet_strings_exist_in_every_locale() {
-    let keys = [
-        "document.import_wizard.pick_file.description",
-        "document.import_wizard.pick_file.filter_label",
-        "document.import_wizard.pick_file.error.unsupported",
-        "document.import_wizard.pick_file.error.next_spreadsheet",
-        "document.import_wizard.file.spreadsheet_header",
-        "document.import_wizard.file.sheet_label",
-        "document.import_wizard.file.sheet_hint",
-        "document.import_wizard.file.sheet_single",
-        "document.import_wizard.sheet.empty.message",
-        "document.import_wizard.sheet.empty.next",
-        "document.import_wizard.sheet.empty.next_single",
-        "document.import_wizard.sheet.header.next_single",
-        "document.import_wizard.sheet.large.next_single",
-        "document.import_wizard.sheet.header.message",
-        "document.import_wizard.sheet.header.next",
-        "document.import_wizard.sheet.header.blank_one",
-        "document.import_wizard.sheet.header.blank_many",
-        "document.import_wizard.sheet.header.duplicate_two",
-        "document.import_wizard.sheet.header.duplicate_many",
-        "document.import_wizard.sheet.cell.message",
-        "document.import_wizard.sheet.cell.next",
-        "document.import_wizard.sheet.large.message",
-        "document.import_wizard.sheet.large.next",
-        "document.import_wizard.sheet.list_and",
-        "document.import_wizard.sheet.list_more",
-        "document.import_wizard.footer.reason.sheet_empty",
-        "document.import_wizard.footer.reason.sheet_header",
-        "document.import_wizard.footer.reason.sheet_cell",
-        "document.import_wizard.footer.reason.sheet_large",
-    ];
-
-    for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-        for key in keys {
-            let text = dbflux_i18n::translate_in(locale, key);
-            assert!(!text.is_empty() && text != key, "{locale}: {key}");
-        }
-    }
-}
-
-#[test]
 fn with_no_other_sheet_the_next_step_says_to_fix_the_file_and_choose_it_again() {
     for (issue, next_step) in [
         (

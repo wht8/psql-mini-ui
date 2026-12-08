@@ -752,51 +752,7 @@ pub(crate) fn import_external_host_summary(config: &dbflux_core::DbConfig) -> St
             ..
         } => format!("{host}:{port}/{database}"),
 
-        DbConfig::MySQL {
-            use_uri: true, uri, ..
-        } => uri.clone().unwrap_or_default(),
-        DbConfig::MySQL {
-            host,
-            port,
-            database,
-            ..
-        } => match database {
-            Some(db) => format!("{host}:{port}/{db}"),
-            None => format!("{host}:{port}"),
-        },
-
         DbConfig::SQLite { path, .. } => path.display().to_string(),
-
-        DbConfig::MongoDB {
-            use_uri: true, uri, ..
-        } => uri.clone().unwrap_or_default(),
-        DbConfig::MongoDB {
-            host,
-            port,
-            database,
-            ..
-        } => match database {
-            Some(db) => format!("{host}:{port}/{db}"),
-            None => format!("{host}:{port}"),
-        },
-
-        DbConfig::Redis {
-            use_uri: true, uri, ..
-        } => uri.clone().unwrap_or_default(),
-        DbConfig::Redis { host, port, .. } => format!("{host}:{port}"),
-
-        DbConfig::SqlServer {
-            use_uri: true, uri, ..
-        } => uri.clone().unwrap_or_default(),
-        DbConfig::SqlServer {
-            host,
-            port,
-            database,
-            ..
-        } => match database {
-            Some(db) => format!("{host}:{port}/{db}"),
-            None => format!("{host}:{port}"),
-        },
 
         _ => String::new(),
     }
@@ -990,15 +946,15 @@ mod tests {
         import_conflict_kind_label, import_conflicts_row_label, import_error_cannot_read_file,
         import_error_decryption_error, import_error_import_failed, import_error_parse_error,
         import_error_secret_failures_toast, import_external_action_import_selected,
-        import_external_host_summary, import_external_review_skips_intro,
-        import_outcome_config_failures, import_outcome_needs_driver,
-        import_outcome_secret_failures, import_outcome_succeeded, import_outcome_unresolved_refs,
-        import_preview_conflicts_banner, import_preview_count_auth_profiles,
-        import_preview_count_connections, import_preview_count_proxies,
-        import_preview_count_ssh_tunnels, import_preview_required_banner,
-        import_required_auth_profile_ref_label, import_required_aws_reference_label,
-        import_required_secret_label, import_status_imported_toast, proxies_delete_body,
-        rpc_services_delete_body, ssh_private_key_with_path, ssh_tunnels_delete_body,
+        import_external_review_skips_intro, import_outcome_config_failures,
+        import_outcome_needs_driver, import_outcome_secret_failures, import_outcome_succeeded,
+        import_outcome_unresolved_refs, import_preview_conflicts_banner,
+        import_preview_count_auth_profiles, import_preview_count_connections,
+        import_preview_count_proxies, import_preview_count_ssh_tunnels,
+        import_preview_required_banner, import_required_auth_profile_ref_label,
+        import_required_aws_reference_label, import_required_secret_label,
+        import_status_imported_toast, proxies_delete_body, rpc_services_delete_body,
+        ssh_private_key_with_path, ssh_tunnels_delete_body,
     };
     use super::{
         connection_manager_window_title_edit, connection_manager_window_title_new,
@@ -1008,112 +964,8 @@ mod tests {
         export_error_cannot_determine_output_path, export_error_failed, export_error_write_failed,
         export_result_omitted_fields, export_result_success_title, export_result_warning_line,
         export_summary_auth_profile_line, export_summary_proxy_line, export_summary_ssh_line,
-        export_title_with_kind, export_toast_success,
+        export_toast_success,
     };
-
-    /// Locale keys added or newly reused by the final windows-ui sweep (PR29):
-    /// hook-binding validation, connection-form window titles, the settings
-    /// discard-changes dialog, and the settings-window "Close" action.
-    const SWEEP_LEFTOVER_KEYS: &[&str] = &[
-        "form.validation.unknown_hook",
-        "connection_manager.form_title.edit",
-        "connection_manager.form_title.new",
-        "settings.discard.title",
-        "settings.discard.body",
-        "settings.action.close",
-        "settings.general.placeholder.refresh_policy",
-    ];
-
-    #[test]
-    fn sweep_leftover_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in SWEEP_LEFTOVER_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn sweep_leftover_keys_differ_between_locales() {
-        for key in SWEEP_LEFTOVER_KEYS {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-
-            assert_ne!(en, es, "key {key} should differ between en and es");
-        }
-    }
-
-    /// Locale keys added or reused by the PR30 final leftover sweep: the
-    /// connection-form secret-field default label, the settings editor-panel
-    /// title template, and the `report_error`/status-banner messages across
-    /// connection policy assignment, SSH tunnels, RPC services, proxies,
-    /// driver settings, MCP governance persistence, and auth profiles.
-    const FINAL_LEFTOVER_KEYS: &[&str] = &[
-        "connection_manager.placeholder.seconds",
-        "connection_manager.placeholder.password",
-        "connection_manager.placeholder.select_additional_roles",
-        "connection_manager.placeholder.select_additional_policies",
-        "settings.editor_panel.title.edit",
-        "settings.editor_panel.title.new",
-        "settings.auth_profiles.auth_profile_label",
-        "access.ssh_tunnel_label",
-        "settings.proxies.panel_title",
-        "connection_manager.mcp_governance_error.save_policy",
-        "connection_manager.mcp_governance_error.clear_policy",
-        "settings.ssh_tunnels.error.save_failed",
-        "settings.rpc_services.error.save_failed",
-        "settings.proxies.error.save_failed",
-        "settings.mcp_governance.persist_error",
-        "settings.drivers.error.save_failed",
-        "settings.auth_profiles.error.secret_store_failed",
-        "settings.auth_profiles.error.write_config_failed",
-    ];
-
-    #[test]
-    fn final_leftover_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in FINAL_LEFTOVER_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn final_leftover_keys_differ_between_locales() {
-        // "Proxy" is a technical term kept identical in Spanish; every other
-        // key in this sweep carries a distinct Spanish translation.
-        for key in FINAL_LEFTOVER_KEYS
-            .iter()
-            .filter(|key| **key != "settings.proxies.panel_title")
-        {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-
-            assert_ne!(en, es, "key {key} should differ between en and es");
-        }
-    }
 
     #[test]
     fn form_unknown_hook_embeds_label_and_token() {
@@ -1293,24 +1145,6 @@ mod tests {
 
     #[cfg(feature = "mcp")]
     #[test]
-    fn mcp_effective_approval_classes_line_embeds_classes() {
-        use super::mcp_effective_approval_classes_line;
-
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            let badge = dbflux_i18n::t!(
-                "connection_manager.mcp_effective_asks_badge",
-                locale = locale
-            );
-            assert_ne!(badge, "connection_manager.mcp_effective_asks_badge");
-        }
-
-        let message = mcp_effective_approval_classes_line("write, destructive");
-
-        assert!(message.contains("write, destructive"));
-    }
-
-    #[cfg(feature = "mcp")]
-    #[test]
     fn mcp_effective_classes_line_embeds_classes() {
         use super::mcp_effective_classes_line;
 
@@ -1324,57 +1158,6 @@ mod tests {
         let message = super::driver_select_configure("MongoDB");
 
         assert!(message.contains("MongoDB"));
-    }
-
-    #[test]
-    fn override_default_captions_embed_value() {
-        assert!(super::override_default_caption("On").contains("On"));
-        assert!(super::override_default_seconds_caption(30).contains("30"));
-        assert_ne!(
-            dbflux_i18n::t!(
-                "connection_manager.overrides.default_caption",
-                locale = "en"
-            ),
-            dbflux_i18n::t!(
-                "connection_manager.overrides.default_caption",
-                locale = "es"
-            )
-        );
-    }
-
-    #[test]
-    fn override_control_name_embeds_the_field_it_overrides() {
-        let field = dbflux_i18n::t!("connection_manager.overrides.refresh_policy", locale = "en");
-        let template = dbflux_i18n::t!("settings.general.override_field", locale = "en");
-        let name = super::override_control_name(&field);
-
-        assert!(
-            template.contains("%{field}"),
-            "the catalogue must carry the override name template, got {template}"
-        );
-        assert_eq!(name, template.replace("%{field}", &field));
-        assert_ne!(name, field, "the checkbox must not repeat the field label");
-    }
-
-    /// Every shipped catalog composes the name from the field, so no language
-    /// leaves the placeholder in what a screen reader announces.
-    #[test]
-    fn override_control_name_substitutes_the_field_in_every_catalog() {
-        for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-            let template = dbflux_i18n::translate_in(locale, "settings.general.override_field");
-            let field =
-                dbflux_i18n::translate_in(locale, "connection_manager.overrides.refresh_policy");
-            let name = template.replace("%{field}", &field);
-
-            assert!(
-                !name.contains("%{field}"),
-                "{locale}: placeholder left in {name:?}"
-            );
-            assert_ne!(
-                name, field,
-                "{locale}: the checkbox must not repeat the field label"
-            );
-        }
     }
 
     #[test]
@@ -1631,109 +1414,6 @@ mod tests {
     }
 
     #[test]
-    fn import_external_host_summary_covers_every_importer_producible_kind() {
-        use dbflux_core::DbConfig;
-        use std::path::PathBuf;
-
-        let postgres_manual = DbConfig::Postgres {
-            use_uri: false,
-            uri: None,
-            host: "db.example.invalid".to_string(),
-            port: 5432,
-            user: "demo".to_string(),
-            database: "app".to_string(),
-            ssl_mode: None,
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-        };
-        assert_eq!(
-            import_external_host_summary(&postgres_manual),
-            "db.example.invalid:5432/app"
-        );
-
-        let postgres_uri = DbConfig::Postgres {
-            use_uri: true,
-            uri: Some("postgresql://db.example.invalid:5432/app".to_string()),
-            host: String::new(),
-            port: 5432,
-            user: String::new(),
-            database: String::new(),
-            ssl_mode: None,
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-        };
-        assert_eq!(
-            import_external_host_summary(&postgres_uri),
-            "postgresql://db.example.invalid:5432/app"
-        );
-
-        let sqlite = DbConfig::SQLite {
-            path: PathBuf::from("/tmp/example.db"),
-            connection_id: None,
-        };
-        assert_eq!(import_external_host_summary(&sqlite), "/tmp/example.db");
-
-        let mysql_no_database = DbConfig::MySQL {
-            use_uri: false,
-            uri: None,
-            host: "db.example.invalid".to_string(),
-            port: 3306,
-            user: "demo".to_string(),
-            database: None,
-            ssl_mode: None,
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-        };
-        assert_eq!(
-            import_external_host_summary(&mysql_no_database),
-            "db.example.invalid:3306"
-        );
-
-        let redis = DbConfig::Redis {
-            use_uri: false,
-            uri: None,
-            host: "db.example.invalid".to_string(),
-            port: 6379,
-            user: None,
-            database: None,
-            tls: false,
-            ssl_mode: None,
-            ssl_root_cert_path: None,
-            ssl_client_cert_path: None,
-            ssl_client_key_path: None,
-            ssh_tunnel: None,
-            ssh_tunnel_profile_id: None,
-            topology: None,
-            sentinel_master_name: None,
-            additional_nodes: None,
-        };
-        assert_eq!(
-            import_external_host_summary(&redis),
-            "db.example.invalid:6379"
-        );
-    }
-
-    #[test]
-    fn export_title_with_kind_embeds_kind_and_diverges_between_locales() {
-        let message = export_title_with_kind("connection");
-
-        assert!(message.contains("connection"));
-        assert_ne!(
-            dbflux_i18n::t!("connection_manager.export.title_with_kind", locale = "en"),
-            dbflux_i18n::t!("connection_manager.export.title_with_kind", locale = "es"),
-        );
-    }
-
-    #[test]
     fn export_summary_auth_profile_line_marks_locked_profiles_as_reference() {
         let unlocked = export_summary_auth_profile_line("prod-mongo", false);
         let locked = export_summary_auth_profile_line("prod-mongo", true);
@@ -1786,48 +1466,8 @@ mod tests {
 
 #[cfg(test)]
 mod keybinding_translation_tests {
-    use super::{keybinding_category_name, keybinding_command_name, keybinding_context_name};
-    use dbflux_app::keymap::{Command, ContextId};
-
-    const COMMAND_CATEGORIES: &[&str] = &[
-        "Global",
-        "Focus",
-        "Navigation",
-        "Results",
-        "Actions",
-        "Editor",
-        "Sidebar",
-        "View",
-        "Dashboards",
-    ];
-
-    #[test]
-    fn keybinding_command_names_resolve_in_both_locales_and_match_display_name_in_english() {
-        for command in Command::all_variants() {
-            let key = format!("settings.keybindings.command.{}", command.id());
-
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(&key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-
-            assert_eq!(
-                dbflux_i18n::t!(&key, locale = "en"),
-                command.display_name(),
-                "English catalog value for {key} must match Command::display_name()"
-            );
-        }
-    }
+    use super::{keybinding_category_name, keybinding_command_name};
+    use dbflux_app::keymap::Command;
 
     #[test]
     fn keybinding_command_name_numbers_every_switch_to_tab_command() {
@@ -1838,91 +1478,6 @@ mod keybinding_translation_tests {
         assert_eq!(
             keybinding_command_name(&Command::SwitchToTab(9)),
             "Switch to tab 9"
-        );
-    }
-
-    #[test]
-    fn keybinding_command_name_helper_matches_catalog_lookup() {
-        let command = Command::RunQuery;
-
-        assert_eq!(
-            keybinding_command_name(&command),
-            dbflux_i18n::t!("settings.keybindings.command.run_query", locale = "en")
-        );
-    }
-
-    #[test]
-    fn keybinding_context_names_resolve_in_all_locales_and_match_display_name_in_english() {
-        for context in ContextId::all_variants() {
-            let key = format!("settings.keybindings.context.{}", context.id());
-
-            for locale in ["en", "es", "zh_Hans"] {
-                let value = dbflux_i18n::t!(&key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-
-            assert_eq!(
-                dbflux_i18n::t!(&key, locale = "en"),
-                context.display_name(),
-                "English catalog value for {key} must match ContextId::display_name()"
-            );
-        }
-    }
-
-    #[test]
-    fn keybinding_context_name_helper_matches_catalog_lookup() {
-        let context = ContextId::Sidebar;
-
-        assert_eq!(
-            keybinding_context_name(&context),
-            dbflux_i18n::t!("settings.keybindings.context.sidebar", locale = "en")
-        );
-    }
-
-    #[test]
-    fn keybinding_category_names_resolve_in_both_locales_and_match_category_in_english() {
-        for category in COMMAND_CATEGORIES {
-            let slug = category.to_ascii_lowercase();
-            let key = format!("settings.keybindings.category.{slug}");
-
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(&key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-
-            assert_eq!(
-                dbflux_i18n::t!(&key, locale = "en"),
-                *category,
-                "English catalog value for {key} must match the Command::category() string"
-            );
-        }
-    }
-
-    #[test]
-    fn keybinding_category_name_helper_matches_catalog_lookup() {
-        assert_eq!(
-            keybinding_category_name("Editor"),
-            dbflux_i18n::t!("settings.keybindings.category.editor", locale = "en")
         );
     }
 

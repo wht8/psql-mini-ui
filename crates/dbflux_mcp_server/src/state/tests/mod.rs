@@ -14,21 +14,6 @@ use dbflux_test_support::{
     FakeAuthProviderRpcConfig, FakeAuthProviderRpcServer, FakeAuthRpcResult,
 };
 
-#[test]
-#[cfg(feature = "clickhouse")]
-fn clickhouse_is_available_to_mcp_when_feature_enabled() {
-    assert_eq!(
-        str_to_db_kind("ClickHouse"),
-        Some(dbflux_core::DbKind::ClickHouse)
-    );
-
-    let registry = build_driver_registry();
-    let driver = registry
-        .get("clickhouse")
-        .expect("clickhouse driver must be registered");
-    assert_eq!(driver.driver_key(), "builtin:clickhouse");
-}
-
 struct ReflectingAuthProvider {
     provider_id: &'static str,
     reflected: Vec<AuthProfile>,
@@ -935,7 +920,7 @@ fn load_profiles_reads_the_persisted_read_only_flag() {
         locked_id,
         "locked".to_string(),
     );
-    locked.kind = Some("Turso".to_string());
+    locked.kind = Some("Postgres".to_string());
     locked.read_only = true;
     repo.insert(&locked).expect("insert read-only profile");
 
@@ -944,7 +929,7 @@ fn load_profiles_reads_the_persisted_read_only_flag() {
         writable_id,
         "writable".to_string(),
     );
-    writable.kind = Some("Turso".to_string());
+    writable.kind = Some("Postgres".to_string());
     repo.insert(&writable).expect("insert writable profile");
 
     let (profiles, profile_load_errors) = load_profiles(&runtime).expect("load profiles");
@@ -958,15 +943,6 @@ fn load_profiles_reads_the_persisted_read_only_flag() {
 
     assert!(find(locked_id).read_only_flag);
     assert!(!find(writable_id).read_only_flag);
-}
-
-#[test]
-fn turso_headless_config_uses_the_same_empty_url_default() {
-    assert_eq!(str_to_db_kind("Turso"), Some(dbflux_core::DbKind::Turso));
-    assert!(matches!(
-        default_db_config_for_kind(dbflux_core::DbKind::Turso),
-        dbflux_core::DbConfig::Turso { ref url } if url.is_empty()
-    ));
 }
 
 #[test]

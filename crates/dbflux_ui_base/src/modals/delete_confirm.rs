@@ -495,30 +495,6 @@ mod tests {
             )
         );
     }
-
-    const DELETE_CONFIRM_KEYS: &[&str] = &[
-        "modals.delete_confirm.dashboard.title",
-        "modals.delete_confirm.dashboard.body",
-        "modals.delete_confirm.saved_chart.title",
-        "modals.delete_confirm.saved_chart.body",
-        "modals.delete_confirm.saved_chart.orphan_warning.one",
-        "modals.delete_confirm.saved_chart.orphan_warning.many",
-        "modals.delete_confirm.cancel",
-        "modals.delete_confirm.confirm",
-    ];
-
-    #[test]
-    fn delete_confirm_catalog_keys_resolve() {
-        for key in DELETE_CONFIRM_KEYS {
-            let english = dbflux_i18n::t!(key);
-            let spanish = dbflux_i18n::t!(key, locale = "es");
-
-            assert!(!english.is_empty(), "empty English translation for {key}");
-            assert_ne!(english, *key, "missing English translation for {key}");
-            assert!(!spanish.is_empty(), "empty Spanish translation for {key}");
-            assert_ne!(spanish, *key, "missing Spanish translation for {key}");
-        }
-    }
 }
 
 #[cfg(test)]

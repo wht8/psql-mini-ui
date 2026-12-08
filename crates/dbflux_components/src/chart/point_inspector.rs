@@ -70,49 +70,6 @@ mod tests {
 
     use gpui::{IntoElement, div, prelude::*};
 
-    #[test]
-    fn point_inspector_keys_resolve_in_both_locales() {
-        let keys = [
-            "chart.point_inspector.series",
-            "chart.point_inspector.hovered_point",
-            "chart.point_inspector.time",
-            "chart.point_inspector.value",
-            "chart.point_inspector.source_row",
-            "chart.point_inspector.quick_actions",
-            "chart.point_inspector.show_in_tree",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn source_row_label_is_translated_in_every_locale() {
-        let key = "chart.point_inspector.source_row";
-        let english = dbflux_i18n::t!(key, locale = "en");
-        assert_eq!(english, "SOURCE ROW");
-
-        for locale in ["es", "pt_BR", "ko", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(
-                !value.is_empty() && value != format!("{locale}.{key}") && value != english,
-                "{key} is not translated in {locale}"
-            );
-        }
-    }
-
-    #[test]
-    fn point_inspector_show_in_tree_differs_between_locales() {
-        let en = dbflux_i18n::t!("chart.point_inspector.show_in_tree", locale = "en");
-        let es = dbflux_i18n::t!("chart.point_inspector.show_in_tree", locale = "es");
-        assert_ne!(en, es);
-    }
-
     #[derive(Default)]
     struct InspectorHarness {
         /// Row indexes "Show in tree" was clicked for.

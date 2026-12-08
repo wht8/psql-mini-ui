@@ -38,7 +38,6 @@ use tokio::sync::RwLock;
 mod core_flows;
 mod default_method_contracts;
 mod not_found_hints;
-mod root_sections;
 mod select_data_column_check;
 mod select_data_joins;
 mod select_data_pseudo_columns;

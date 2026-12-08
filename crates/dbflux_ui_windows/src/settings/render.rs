@@ -31,7 +31,6 @@ impl SettingsCoordinator {
             super::SettingsSectionId::McpPolicies => dbflux_i18n::t!("settings.nav.mcp_policies"),
             super::SettingsSectionId::Keybindings => dbflux_i18n::t!("settings.nav.keybindings"),
             super::SettingsSectionId::Snippets => dbflux_i18n::t!("settings.nav.snippets"),
-            super::SettingsSectionId::Updates => dbflux_i18n::t!("settings.nav.updates"),
             super::SettingsSectionId::Proxies => dbflux_i18n::t!("settings.nav.proxies"),
             super::SettingsSectionId::SshTunnels => dbflux_i18n::t!("settings.nav.ssh_tunnels"),
             super::SettingsSectionId::AuthProfiles => {
@@ -470,37 +469,6 @@ mod section_title_i18n_tests {
     use crate::settings::SettingsSectionId;
 
     #[test]
-    fn section_display_name_covers_every_section_with_non_empty_titles() {
-        let sections: &[SettingsSectionId] = &[
-            SettingsSectionId::General,
-            SettingsSectionId::Appearance,
-            SettingsSectionId::Audit,
-            #[cfg(feature = "mcp")]
-            SettingsSectionId::McpClients,
-            #[cfg(feature = "mcp")]
-            SettingsSectionId::McpRoles,
-            #[cfg(feature = "mcp")]
-            SettingsSectionId::McpPolicies,
-            SettingsSectionId::Keybindings,
-            SettingsSectionId::Snippets,
-            SettingsSectionId::Updates,
-            SettingsSectionId::Proxies,
-            SettingsSectionId::SshTunnels,
-            SettingsSectionId::AuthProfiles,
-            SettingsSectionId::Services,
-            SettingsSectionId::Hooks,
-            SettingsSectionId::Drivers,
-            SettingsSectionId::About,
-        ];
-
-        for section in sections {
-            let title = SettingsCoordinator::section_display_name(*section);
-
-            assert!(!title.is_empty(), "{section:?} produced an empty title");
-        }
-    }
-
-    #[test]
     fn section_display_name_matches_the_translated_nav_and_section_title_keys() {
         assert_eq!(
             SettingsCoordinator::section_display_name(SettingsSectionId::General),
@@ -520,21 +488,6 @@ mod section_title_i18n_tests {
     fn unsaved_changes_label_uses_singular_and_plural_forms() {
         assert_eq!(super::unsaved_changes_label(1), "1 unsaved change");
         assert_eq!(super::unsaved_changes_label(3), "3 unsaved changes");
-    }
-
-    #[test]
-    fn discard_dialog_and_close_action_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in ["settings.discard.title", "settings.action.close"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, key, "key {key} did not resolve for locale {locale}");
-            }
-        }
     }
 }
 

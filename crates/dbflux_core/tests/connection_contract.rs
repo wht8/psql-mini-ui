@@ -1,4 +1,4 @@
-use dbflux_core::{ColumnKind, ColumnMeta, DbError, DefaultSqlDialect, DriverKey, KeySetRequest};
+use dbflux_core::{ColumnKind, ColumnMeta, DbError, DefaultSqlDialect, KeySetRequest};
 use dbflux_core::{
     Connection, ConnectionProfile, DbConfig, DbDriver, DbKind, DocumentFilter, DocumentUpdate,
     GeneratedQuery, MutationCategory, MutationRequest, QueryGenerator, QueryLanguage, QueryResult,
@@ -174,61 +174,6 @@ fn default_sql_builders_return_not_supported_instead_of_panicking() {
 // =========================================================================
 // driver_key() and settings_schema()
 // =========================================================================
-
-#[test]
-fn driver_key_has_builtin_prefix_for_fake_drivers() {
-    let kinds = [
-        DbKind::Postgres,
-        DbKind::SQLite,
-        DbKind::MySQL,
-        DbKind::MariaDB,
-        DbKind::MongoDB,
-        DbKind::Redis,
-        DbKind::DynamoDB,
-    ];
-
-    for kind in &kinds {
-        let driver = FakeDriver::new(*kind);
-        let key: DriverKey = driver.driver_key();
-
-        assert!(
-            key.starts_with("builtin:"),
-            "driver_key for {:?} should start with 'builtin:', got '{}'",
-            kind,
-            key
-        );
-    }
-}
-
-#[test]
-fn driver_key_is_unique_per_kind() {
-    let kinds = [
-        DbKind::Postgres,
-        DbKind::SQLite,
-        DbKind::MySQL,
-        DbKind::MariaDB,
-        DbKind::MongoDB,
-        DbKind::Redis,
-        DbKind::DynamoDB,
-    ];
-
-    let keys: Vec<DriverKey> = kinds
-        .iter()
-        .map(|k| FakeDriver::new(*k).driver_key())
-        .collect();
-
-    for (i, key) in keys.iter().enumerate() {
-        for (j, other) in keys.iter().enumerate() {
-            if i != j {
-                assert_ne!(
-                    key, other,
-                    "driver_key collision between {:?} and {:?}: '{}'",
-                    kinds[i], kinds[j], key
-                );
-            }
-        }
-    }
-}
 
 #[test]
 fn settings_schema_defaults_to_none() {

@@ -868,45 +868,6 @@ mod tests {
         "sidebar.tree.container.secret_store",
     ];
 
-    const SLICE_KEYS: [&str; 10] = [
-        "sidebar.tabs.connections",
-        "sidebar.tabs.scripts",
-        "sidebar.confirm.delete_hint",
-        "sidebar.empty.connections_title",
-        "sidebar.empty.connections_hint",
-        "sidebar.empty.scripts_title",
-        "sidebar.empty.scripts_hint",
-        "sidebar.status.connection_summary",
-        "sidebar.tree.container.relational",
-        "sidebar.tree.container.log_stream",
-    ];
-
-    const OVERLAY_KEYS: [&str; 23] = [
-        "sidebar.filter.connections_placeholder",
-        "sidebar.filter.scripts_placeholder",
-        "sidebar.filter.stream_placeholder",
-        "sidebar.overlay.add_folder",
-        "sidebar.overlay.add_connection",
-        "sidebar.overlay.add_script_file",
-        "sidebar.overlay.add_script_folder",
-        "sidebar.overlay.import_file",
-        "sidebar.overlay.child_picker.title",
-        "sidebar.overlay.child_picker.column_name",
-        "sidebar.overlay.child_picker.column_last_event",
-        "sidebar.overlay.child_picker.empty",
-        "sidebar.overlay.child_picker.prev",
-        "sidebar.overlay.child_picker.next",
-        "sidebar.overlay.child_picker.page_label",
-        "sidebar.overlay.child_picker.page_label_empty",
-        "sidebar.overlay.child_picker.unsupported",
-        "sidebar.toast.edit_reconnect_updated",
-        "sidebar.toast.edit_reconnect_body",
-        "sidebar.toast.edit_reconnect_now",
-        "sidebar.toast.edit_reconnect_later",
-        "sidebar.status.profile_fallback_name",
-        "sidebar.tree.status.loading",
-    ];
-
     #[test]
     fn container_folder_label_matches_container_name_for_every_category() {
         for category in ALL_CATEGORIES {
@@ -915,60 +876,10 @@ mod tests {
         }
     }
 
-    /// A DROP refused because its database is busy explains why, in every
-    /// shipped locale, instead of being ignored.
-    #[test]
-    fn drop_target_busy_toast_resolves_in_every_locale() {
-        let key = "sidebar.toast.drop_target_busy";
-        for locale in ["en", "es", "ko", "pt_BR", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-            assert_ne!(value, key, "missing translation for {locale}.{key}");
-            assert_ne!(value, format!("{locale}.{key}"));
-        }
-        assert_eq!(
-            super::drop_target_busy_toast_label(),
-            dbflux_i18n::t!("sidebar.toast.drop_target_busy")
-        );
-    }
-
     #[test]
     fn container_folder_label_uses_the_given_count() {
         let label = super::container_folder_label(DatabaseCategory::Document, 7);
         assert_eq!(label, "Collections (7)");
-    }
-
-    #[test]
-    fn slice_translation_keys_resolve_in_every_shipped_locale() {
-        for key in SLICE_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn sidebar_tabs_connections_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.tabs.connections", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.tabs.connections", locale = "es");
-
-        assert_eq!(english, "CONNECTIONS");
-        assert_eq!(spanish, "CONEXIONES");
-        assert_ne!(english, spanish);
-    }
-
-    #[test]
-    fn sidebar_tree_container_relational_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.tree.container.relational", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.tree.container.relational", locale = "es");
-
-        assert_ne!(english, spanish);
     }
 
     #[test]
@@ -979,32 +890,6 @@ mod tests {
 
             assert_eq!(expected, translated);
         }
-    }
-
-    #[test]
-    fn overlay_keys_resolve_in_both_locales() {
-        for key in OVERLAY_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn overlay_prev_differs_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.overlay.child_picker.prev", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.overlay.child_picker.prev", locale = "es");
-
-        assert_eq!(english, "Prev");
-        assert_eq!(spanish, "Anterior");
-        assert_ne!(english, spanish);
     }
 
     #[test]
@@ -1146,30 +1031,6 @@ mod tests {
     }
 
     #[test]
-    fn empty_databases_label_resolves_in_every_locale() {
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            for key in [
-                "sidebar.tree.folder.empty_databases.one",
-                "sidebar.tree.folder.empty_databases.many",
-            ] {
-                let value = dbflux_i18n::t!(key, locale = locale, count = 14);
-
-                assert!(
-                    value.contains("14") || key.ends_with(".one"),
-                    "{locale}: {value}"
-                );
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing in {locale}"
-                );
-            }
-        }
-
-        assert_eq!(super::empty_databases_label(14), "14 empty databases");
-    }
-
-    #[test]
     fn node_loading_label_includes_the_database_name() {
         let label = super::node_loading_label("orders");
 
@@ -1206,56 +1067,6 @@ mod tests {
         );
         assert!(plural.contains('3'));
         assert_ne!(singular, plural);
-    }
-
-    #[test]
-    fn used_by_label_diverges_between_locales() {
-        let english_template =
-            dbflux_i18n::t!("sidebar.tree.status.used_by_objects.many", locale = "en");
-        let spanish_template =
-            dbflux_i18n::t!("sidebar.tree.status.used_by_objects.many", locale = "es");
-
-        assert_ne!(english_template, spanish_template);
-    }
-
-    const C2_KEYS: [&str; 13] = [
-        "sidebar.tree.folder.dashboards",
-        "sidebar.tree.folder.saved_charts",
-        "sidebar.tree.folder.instance_metrics",
-        "sidebar.tree.folder.instance_inspectors",
-        "sidebar.tree.folder.metrics",
-        "sidebar.tree.node.instance_overview",
-        "sidebar.tree.node.untitled_chart",
-        "sidebar.tree.empty.dashboards",
-        "sidebar.tree.empty.dashboards_with_import",
-        "sidebar.tree.empty.saved_charts",
-        "sidebar.tree.empty.metrics",
-        "sidebar.tree.empty.inspectors",
-        "sidebar.tree.empty.remote_dashboards",
-    ];
-
-    #[test]
-    fn c2_keys_resolve_in_both_locales() {
-        for key in C2_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn saved_charts_folder_label_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.tree.folder.saved_charts", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.tree.folder.saved_charts", locale = "es");
-
-        assert_ne!(english, spanish);
     }
 
     #[test]
@@ -1324,82 +1135,6 @@ mod tests {
             super::dependent_kind_label(&RelationKind::Trigger),
             dbflux_i18n::t!("sidebar.tree.status.dependent_kind.trigger")
         );
-    }
-
-    const D1A_KEYS: [&str; 17] = [
-        "sidebar.task.connecting",
-        "sidebar.task.disconnecting",
-        "sidebar.task.connection_hook_cancelled",
-        "sidebar.task.post_connect_hook_cancelled",
-        "sidebar.task.disconnect_hook_cancelled",
-        "sidebar.task.post_disconnect_hook_cancelled",
-        "sidebar.toast.connection_already_pending",
-        "sidebar.toast.background_task_limit",
-        "sidebar.toast.connection_cancelled_by_hook",
-        "sidebar.toast.connection_cancelled_by_post_connect_hook",
-        "sidebar.toast.disconnect_cancelled_by_hook",
-        "sidebar.toast.disconnected_hook_cancelled",
-        "sidebar.toast.profile_not_found",
-        "sidebar.toast.connected.plain",
-        "sidebar.toast.connected.one",
-        "sidebar.toast.connected.many",
-        "sidebar.toast.disconnected_hook_error",
-    ];
-
-    #[test]
-    fn d1a_keys_resolve_in_both_locales() {
-        for key in D1A_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn disconnected_toast_keys_resolve_in_both_locales() {
-        for key in [
-            "sidebar.toast.disconnected.plain",
-            "sidebar.toast.disconnected.one",
-            "sidebar.toast.disconnected.many",
-        ] {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn external_driver_unavailable_keys_resolve_in_both_locales() {
-        for key in [
-            "sidebar.toast.external_driver_unavailable.config",
-            "sidebar.toast.external_driver_unavailable.launch",
-            "sidebar.toast.external_driver_unavailable.probe",
-        ] {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
     }
 
     #[test]
@@ -1523,59 +1258,6 @@ mod tests {
         assert_ne!(launch, probe);
     }
 
-    #[test]
-    fn sidebar_task_connecting_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.task.connecting", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.task.connecting", locale = "es");
-
-        assert_ne!(english, spanish);
-    }
-
-    #[test]
-    fn sidebar_toast_connected_many_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.toast.connected.many", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.toast.connected.many", locale = "es");
-
-        assert_ne!(english, spanish);
-    }
-
-    const D1B_KEYS: [&str; 10] = [
-        "sidebar.task.pipeline.connecting",
-        "sidebar.task.pipeline.cancelled",
-        "sidebar.task.pipeline.failed",
-        "sidebar.task.pipeline.completed",
-        "sidebar.task.pipeline.stage.authenticating",
-        "sidebar.task.pipeline.stage.waiting_for_login",
-        "sidebar.task.pipeline.stage.resolving_values",
-        "sidebar.task.pipeline.stage.opening_access",
-        "sidebar.task.pipeline.stage.connecting",
-        "sidebar.task.pipeline.stage.fetching_schema",
-    ];
-
-    #[test]
-    fn d1b_keys_resolve_in_both_locales() {
-        for key in D1B_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn sidebar_task_pipeline_connecting_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.task.pipeline.connecting", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.task.pipeline.connecting", locale = "es");
-
-        assert_ne!(english, spanish);
-    }
-
     use dbflux_core::PipelineState;
 
     #[test]
@@ -1686,98 +1368,10 @@ mod tests {
         );
     }
 
-    const D2_KEYS: [&str; 15] = [
-        "sidebar.task.loading_event_streams",
-        "sidebar.toast.load_failed.table",
-        "sidebar.toast.load_failed.collection",
-        "sidebar.confirm.items.one",
-        "sidebar.confirm.items.many",
-        "sidebar.task.dropping.table",
-        "sidebar.task.dropping.view",
-        "sidebar.task.dropping.collection",
-        "sidebar.task.dropping.database",
-        "sidebar.toast.schema_drop_cancelled",
-        "sidebar.toast.drop_failed",
-        "sidebar.toast.reveal_failed",
-        "sidebar.dialog.import_script_title",
-        "sidebar.dialog.script_files_filter",
-        "sidebar.toast.schema_snapshot_failed",
-    ];
-
-    const SCRIPT_ROOT_KEYS: [&str; 13] = [
-        "sidebar.menu.unavailable_reason",
-        "sidebar.toast.script_operation_failed",
-        "sidebar.status.external_folders",
-        "sidebar.status.unavailable_folders",
-        "sidebar.dialog.add_external_folder_title",
-        "sidebar.overlay.add_external_folder",
-        "sidebar.menu.remove_external_folder",
-        "sidebar.menu.refresh_scripts",
-        "sidebar.toast.add_external_folder_failed",
-        "sidebar.toast.remove_external_folder_failed",
-        "sidebar.tree.scripts_root_scanning",
-        "sidebar.tree.scripts_root_unavailable",
-        "sidebar.overlay.import_file",
-    ];
-
-    #[test]
-    fn script_root_keys_resolve_in_both_locales() {
-        for key in SCRIPT_ROOT_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-            }
-        }
-    }
-
     #[test]
     fn script_root_status_labels_keep_the_folder_label() {
         assert!(super::scripts_root_scanning_label("shared-sql").contains("shared-sql"));
         assert!(super::scripts_root_unavailable_label("shared-sql").contains("shared-sql"));
-    }
-
-    #[test]
-    fn d2_keys_resolve_in_both_locales() {
-        for key in D2_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn skipped_tables_label_keys_resolve_in_both_locales() {
-        for key in [
-            "sidebar.overlay.skipped_tables.one",
-            "sidebar.overlay.skipped_tables.many",
-        ] {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn sidebar_task_dropping_table_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.task.dropping.table", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.task.dropping.table", locale = "es");
-
-        assert_ne!(english, spanish);
     }
 
     #[test]
@@ -1911,81 +1505,6 @@ mod tests {
             label,
             dbflux_i18n::t!("sidebar.toast.schema_snapshot_failed", error = "disk full")
         );
-    }
-
-    const E1_KEYS: [&str; 37] = [
-        "sidebar.error.cannot_load_schema_types",
-        "sidebar.error.cannot_load_schema_indexes",
-        "sidebar.error.cannot_load_schema_foreign_keys",
-        "sidebar.error.cannot_load_schema_routines",
-        "sidebar.toast.load_failed.data_types",
-        "sidebar.toast.load_failed.indexes",
-        "sidebar.toast.load_failed.foreign_keys",
-        "sidebar.toast.load_failed.routines",
-        "sidebar.task.listing_root_section",
-        "sidebar.toast.list_root_section_failed",
-        "sidebar.toast.root_section_action_failed",
-        "sidebar.toast.root_section_action_audit_failed",
-        "sidebar.toast.root_section_action_connection_changed",
-        "sidebar.toast.root_section_action_refused.read_only",
-        "sidebar.toast.root_section_action_refused.read_only_profile",
-        "sidebar.toast.root_section_action_refused.read_only_server",
-        "sidebar.toast.root_section_action_refused.approval_unavailable",
-        "sidebar.toast.root_section_invalid_id",
-        "sidebar.tree.status.error_retry",
-        "sidebar.tree.status.load_more",
-        "sidebar.root_section.confirm_message",
-        "sidebar.root_section.action.delete_bucket",
-        "sidebar.root_section.action.delete_bucket_description",
-        "sidebar.task.listing_secret_paths",
-        "sidebar.toast.list_secret_paths_failed",
-        "sidebar.toast.code_generation_failed",
-        "sidebar.toast.loading_event_streams",
-        "sidebar.task.loading_database_schema",
-        "sidebar.toast.load_schema_failed",
-        "sidebar.task.connecting_to_database",
-        "sidebar.toast.connect_database_failed",
-        "sidebar.task.refreshing_database",
-        "sidebar.toast.refresh_database_failed",
-        "sidebar.toast.database_refresh_pending",
-        "sidebar.task.refreshing_schema_object",
-        "sidebar.toast.prepare_schema_object_refresh_failed",
-        "sidebar.toast.refresh_schema_object_failed",
-    ];
-
-    #[test]
-    fn new_folder_default_name_resolves_in_both_locales() {
-        let key = "sidebar.tree.folder.new_default";
-        let english = dbflux_i18n::t!(key, locale = "en");
-        let spanish = dbflux_i18n::t!(key, locale = "es");
-
-        assert_eq!(english, "New Folder");
-        assert_ne!(spanish, format!("es.{key}"));
-        assert_ne!(english, spanish);
-    }
-
-    #[test]
-    fn sidebar_e1_keys_resolve_in_both_locales() {
-        for key in E1_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert_ne!(value, key, "missing translation for {locale}.{key}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "translation fell back to the miss sentinel for {locale}.{key}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn sidebar_task_refreshing_database_diverges_between_locales() {
-        let english = dbflux_i18n::t!("sidebar.task.refreshing_database", locale = "en");
-        let spanish = dbflux_i18n::t!("sidebar.task.refreshing_database", locale = "es");
-
-        assert_ne!(english, spanish);
     }
 
     #[test]

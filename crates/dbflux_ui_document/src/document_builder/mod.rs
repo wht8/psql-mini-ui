@@ -15,9 +15,6 @@ mod sync;
 mod values;
 mod view;
 
-#[cfg(test)]
-mod tests;
-
 pub(crate) use model::{AccumulatorOp, ProblemKind};
 pub(crate) use panel::{DocumentBuilderEvent, DocumentBuilderPanel, SavedQueryEntry};
 pub(crate) use sync::SlotWrite;

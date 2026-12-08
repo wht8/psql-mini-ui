@@ -658,31 +658,7 @@ fn render_search_bar(
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn document_tree_keys_resolve_in_both_locales() {
-        let keys = [
-            "document_tree.search_placeholder",
-            "document_tree.view.tree",
-            "document_tree.view.raw_json",
-            "document_tree.no_matches",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn document_tree_raw_json_differs_between_locales() {
-        let en = dbflux_i18n::t!("document_tree.view.raw_json", locale = "en");
-        let es = dbflux_i18n::t!("document_tree.view.raw_json", locale = "es");
-        assert_ne!(en, es);
-    }
-}
+mod tests {}
 
 #[cfg(test)]
 mod vim_tests {

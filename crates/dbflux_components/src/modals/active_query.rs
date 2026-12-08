@@ -356,36 +356,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn active_query_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.active_query.title",
-            "modals.active_query.prompt",
-            "modals.active_query.prompt_shutdown",
-            "modals.active_query.elapsed",
-            "modals.active_query.disconnect_anyway",
-            "modals.active_query.quit_anyway",
-            "modals.active_query.keep_waiting",
-            "modals.active_query.cancel_query",
-            "modals.active_query.more_queries.one",
-            "modals.active_query.more_queries.many",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn active_query_keep_waiting_diverges_between_locales() {
-        let en = dbflux_i18n::t!("modals.active_query.keep_waiting", locale = "en");
-        let es = dbflux_i18n::t!("modals.active_query.keep_waiting", locale = "es");
-        assert_ne!(en, es);
-    }
-
-    #[test]
     fn elapsed_label_contains_seconds_for_zero_and_one() {
         let zero = elapsed_label(0);
         assert!(zero.contains('0'));

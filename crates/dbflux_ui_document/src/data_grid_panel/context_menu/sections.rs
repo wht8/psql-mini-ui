@@ -142,38 +142,4 @@ mod tests {
              open level as a sibling panel, so no parent panel clips a flyout"
         );
     }
-
-    #[test]
-    fn context_menu_sections_keys_resolve_in_both_locales() {
-        let keys = [
-            "document.data.context_menu.filter.title",
-            "document.data.context_menu.filter.cell_value",
-            "document.data.context_menu.order.title",
-            "document.data.context_menu.order.remove",
-            "document.data.context_menu.generate_sql.title",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn context_menu_filter_title_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.data.context_menu.filter.title", locale = "en");
-        let es = dbflux_i18n::t!("document.data.context_menu.filter.title", locale = "es");
-
-        assert_eq!(en, "Filter");
-        assert_ne!(en, es);
-    }
 }

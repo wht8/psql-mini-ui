@@ -889,54 +889,6 @@ fn the_load_rest_offer_and_its_cancel_are_covered(cx: &mut TestAppContext) {
     });
 }
 
-#[test]
-fn the_column_strings_resolve_in_every_locale() {
-    for key in [
-        "document.delimited.action.add_column",
-        "document.delimited.action.rename_column",
-        "document.delimited.action.cancel",
-        "document.delimited.column.add_title",
-        "document.delimited.column.rename_title",
-        "document.delimited.column.name_placeholder",
-        "document.delimited.column.confirm_add",
-        "document.delimited.column.confirm_rename",
-        "document.delimited.column.no_header_note",
-        "document.delimited.load_rest.title",
-        "document.delimited.load_rest.body",
-        "document.delimited.load_rest.confirm",
-        "document.delimited.load_rest.cancel",
-        "document.delimited.footer.loading_rest",
-        "document.delimited.error.edit_failed",
-        "document.delimited.error.edit_while_read_only",
-        "document.delimited.error.add_column_failed",
-        "document.delimited.error.add_column_needs_full_load",
-        "document.delimited.error.rename_column_failed",
-        "document.delimited.error.rename_no_header",
-        "document.delimited.error.rename_no_header_record",
-        "document.delimited.error.edit_rows_read_again",
-        "document.delimited.error.edit_changes_discarded",
-        "document.delimited.error.edit_row_removed",
-        "document.delimited.error.column_while_read_only",
-        "document.delimited.error.save_while_loading_rest",
-    ] {
-        let english = dbflux_i18n::t!(key, locale = "en");
-
-        assert!(!english.is_empty());
-        assert_ne!(english, format!("en.{key}"));
-
-        for locale in ["es", "ko", "pt_BR", "zh_Hans"] {
-            let translated = dbflux_i18n::t!(key, locale = locale);
-
-            assert_ne!(
-                translated,
-                format!("{locale}.{key}"),
-                "{locale} lacks {key}"
-            );
-            assert_ne!(translated, english, "{locale} copies English for {key}");
-        }
-    }
-}
-
 // -- Correction pass ----------------------------------------------------------
 
 /// Puts the document in the state of a load of the rest that is still

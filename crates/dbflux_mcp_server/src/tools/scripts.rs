@@ -586,8 +586,6 @@ where
 
     // The refused attempt ran nothing and its usage capability is spent, so the
     // retry takes a fresh telemetry attempt after its own authorization.
-    #[cfg(feature = "telemetry")]
-    crate::telemetry_usage::reopen_call_claim();
 
     match attempt(ExecutionClassification::Write, ReadOnlyEnforcement::None).await {
         ScriptAttempt::Completed(result) => result,
@@ -1426,36 +1424,6 @@ mod tests {
         }
 
         #[tokio::test]
-        async fn a_read_script_on_a_mongodb_connection_runs_as_a_read_with_required() {
-            let driver = FakeDriver::new(DbKind::MongoDB);
-
-            let attempts = govern_and_run(&driver, ExecutionClassification::Read).await;
-
-            assert_eq!(
-                attempts,
-                vec![(ExecutionClassification::Read, ReadOnlyEnforcement::Required)]
-            );
-            assert_eq!(received_flags(&driver), vec![ReadOnlyEnforcement::Required]);
-            assert_eq!(
-                driver.stats().executed_requests[0].confirmed_ceiling,
-                Some(ExecutionClassification::Read)
-            );
-        }
-
-        #[tokio::test]
-        async fn a_read_script_on_a_redis_connection_runs_as_a_read_with_required() {
-            let driver = FakeDriver::new(DbKind::Redis);
-
-            let attempts = govern_and_run(&driver, ExecutionClassification::Read).await;
-
-            assert_eq!(
-                attempts,
-                vec![(ExecutionClassification::Read, ReadOnlyEnforcement::Required)]
-            );
-            assert_eq!(received_flags(&driver), vec![ReadOnlyEnforcement::Required]);
-        }
-
-        #[tokio::test]
         async fn a_read_script_on_a_non_enforcing_driver_is_governed_as_a_write() {
             let driver = FakeDriver::new(DbKind::Postgres);
 
@@ -1487,33 +1455,6 @@ mod tests {
             assert_eq!(
                 received_flags(&driver),
                 vec![ReadOnlyEnforcement::Required, ReadOnlyEnforcement::None]
-            );
-        }
-
-        #[tokio::test]
-        async fn a_script_stopped_mid_run_is_reported_as_an_error() {
-            let mut stopped = dbflux_core::QueryResult::empty();
-            stopped.metadata_extra = Some(std::collections::HashMap::from([(
-                "script_failure".to_string(),
-                serde_json::json!({
-                    "index": 1,
-                    "message": ".aggregate() is classified Write, which exceeds the confirmed Read ceiling for this run",
-                }),
-            )]));
-            let driver = FakeDriver::new(DbKind::MongoDB).with_default_result(stopped);
-            let connection = connect(&driver);
-
-            let outcome = run_script_query(
-                connection,
-                "db.a.find({}); db.a.aggregate([{$merge: 'x'}]);",
-                ExecutionClassification::Read,
-                ReadOnlyEnforcement::Required,
-            )
-            .await;
-
-            assert!(
-                matches!(outcome, Err(ref message) if message.contains("exceeds the confirmed Read ceiling")),
-                "{outcome:?}"
             );
         }
 

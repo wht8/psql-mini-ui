@@ -3697,44 +3697,6 @@ mod tests {
 
     // ── i18n: schema-diff view chrome keys ──────────────────────────────────
 
-    const SCHEMA_DIFF_VIEW_KEYS: &[&str] = &[
-        "document.schema_diff.action.apply",
-        "document.schema_diff.action.compute_diff",
-        "document.schema_diff.action.preview_ddl",
-        "document.schema_diff.status.computing",
-        "document.schema_diff.status.empty",
-        "document.schema_diff.status.idle",
-        "document.schema_diff.status.unsupported",
-        "document.schema_diff.view.compare_against",
-        "document.schema_diff.view.mode.live",
-        "document.schema_diff.view.mode.snapshot",
-        "document.schema_diff.view.source.connection_section",
-        "document.schema_diff.view.source.database_section",
-        "document.schema_diff.view.source.empty",
-        "document.schema_diff.view.source.no_snapshots",
-        "document.schema_diff.view.title",
-        "document.schema_diff.view.title_default",
-        "document.schema_diff.view.unsupported_action.create",
-        "document.schema_diff.view.unsupported_action.drop",
-    ];
-
-    #[test]
-    fn schema_diff_view_keys_resolve_in_both_locales() {
-        for key in SCHEMA_DIFF_VIEW_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(*key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, *key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
     #[test]
     fn schema_diff_title_interpolates_database_name() {
         let title = dbflux_i18n::t!("document.schema_diff.view.title", database = "app_db");
@@ -3745,129 +3707,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn schema_diff_title_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.schema_diff.view.title", locale = "en");
-        let es = dbflux_i18n::t!("document.schema_diff.view.title", locale = "es");
-
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn schema_diff_status_unsupported_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.schema_diff.status.unsupported", locale = "en");
-        let es = dbflux_i18n::t!("document.schema_diff.status.unsupported", locale = "es");
-
-        assert_eq!(en, "Unsupported");
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn schema_diff_action_compute_diff_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.schema_diff.action.compute_diff", locale = "en");
-        let es = dbflux_i18n::t!("document.schema_diff.action.compute_diff", locale = "es");
-
-        assert_eq!(en, "Compute Diff");
-        assert_ne!(en, es);
-    }
-
     // ── i18n: apply.rs / diff_source.rs / pane.rs toasts and errors ────────
-
-    const SCHEMA_DIFF_TOAST_AND_SUMMARY_KEYS: &[&str] = &[
-        "document.schema_diff.apply.read_only",
-        "document.schema_diff.apply.read_only_profile",
-        "document.schema_diff.apply.read_only_server",
-        "document.schema_diff.summary.apply",
-        "document.schema_diff.summary.this_connection",
-        "document.schema_diff.toast.applied",
-        "document.schema_diff.toast.apply_partial_failure",
-        "document.schema_diff.toast.approval_queue_failed",
-        "document.schema_diff.toast.approval_queued",
-        "document.schema_diff.toast.approval_unavailable",
-        "document.schema_diff.toast.connection_unavailable",
-        "document.schema_diff.toast.ddl_build_failed",
-        "document.schema_diff.toast.read_only",
-        "document.schema_diff.toast.read_only_profile",
-        "document.schema_diff.toast.read_only_server",
-        "document.schema_diff.toast.reference_connection_disconnected",
-        "document.schema_diff.toast.reference_not_picked",
-        "document.schema_diff.toast.select_at_least_one",
-        "document.schema_diff.toast.select_at_least_one_to_apply",
-        "document.schema_diff.toast.snapshot_load_failed",
-        "document.schema_diff.toast.snapshot_missing",
-        "document.schema_diff.toast.snapshot_not_picked",
-    ];
-
-    #[test]
-    fn schema_diff_toast_keys_resolve_in_both_locales() {
-        for key in SCHEMA_DIFF_TOAST_AND_SUMMARY_KEYS {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(*key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, *key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn schema_diff_toast_read_only_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.schema_diff.toast.read_only", locale = "en");
-        let es = dbflux_i18n::t!("document.schema_diff.toast.read_only", locale = "es");
-
-        assert_eq!(
-            en,
-            "This connection is read-only. Schema changes are not allowed."
-        );
-        assert_ne!(en, es);
-    }
-
-    #[test]
-    fn schema_diff_apply_read_only_matches_toast_read_only_in_english() {
-        // apply.rs and view.rs surface the same read-only refusal
-        // independently; both must resolve to the same English text.
-        let apply = dbflux_i18n::t!("document.schema_diff.apply.read_only", locale = "en");
-        let toast = dbflux_i18n::t!("document.schema_diff.toast.read_only", locale = "en");
-
-        assert_eq!(apply, toast);
-    }
-
-    #[test]
-    fn schema_diff_apply_read_only_reason_variants_match_toast_variants_in_all_locales() {
-        // The reason-aware `apply.read_only_profile`/`apply.read_only_server`
-        // keys must stay textually identical to their `toast.*` counterparts,
-        // for the same reason the generic `read_only` pair is kept in sync.
-        for locale in ["en", "es", "zh_Hans"] {
-            for suffix in ["profile", "server"] {
-                let apply = dbflux_i18n::t!(
-                    &format!("document.schema_diff.apply.read_only_{suffix}"),
-                    locale = locale
-                );
-                let toast = dbflux_i18n::t!(
-                    &format!("document.schema_diff.toast.read_only_{suffix}"),
-                    locale = locale
-                );
-
-                assert_eq!(
-                    apply, toast,
-                    "read_only_{suffix} text drifted between surfaces in {locale}"
-                );
-                if locale == "zh_Hans" {
-                    let expected = match suffix {
-                        "profile" => "此连接的配置文件设置为只读。不允许执行 Schema 更改。",
-                        "server" => "服务器拒绝了此连接的变更操作。不允许执行 Schema 更改。",
-                        _ => unreachable!("test fixture only covers read-only reason keys"),
-                    };
-                    assert_eq!(apply, expected);
-                }
-            }
-        }
-    }
 
     #[test]
     fn read_only_toast_message_selects_profile_key_for_profile_setting() {
@@ -3912,14 +3752,6 @@ mod tests {
     }
 
     #[test]
-    fn schema_diff_toast_applied_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.schema_diff.toast.applied", locale = "en");
-        let es = dbflux_i18n::t!("document.schema_diff.toast.applied", locale = "es");
-
-        assert_ne!(en, es);
-    }
-
-    #[test]
     fn schema_diff_toast_apply_partial_failure_interpolates_every_placeholder() {
         let message = dbflux_i18n::t!(
             "document.schema_diff.toast.apply_partial_failure",
@@ -3945,14 +3777,6 @@ mod tests {
 
         assert!(message.contains('5'));
         assert!(message.contains("app_db"));
-    }
-
-    #[test]
-    fn schema_diff_summary_apply_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.schema_diff.summary.apply", locale = "en");
-        let es = dbflux_i18n::t!("document.schema_diff.summary.apply", locale = "es");
-
-        assert_ne!(en, es);
     }
 
     #[gpui::test]

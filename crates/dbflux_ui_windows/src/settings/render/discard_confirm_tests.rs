@@ -3,7 +3,7 @@
 // recursion.
 use super::SettingsCoordinator;
 use crate::settings::{ActiveSettingsSection, SettingsSectionId};
-use dbflux_core::ThemeSetting;
+use dbflux_core::AppStyle;
 use dbflux_storage::bootstrap::StorageRuntime;
 use dbflux_ui_base::AppStateEntity;
 use dbflux_ui_base::toast::{ToastGlobal, ToastHost};
@@ -61,8 +61,8 @@ fn open_settings_at(
     (settings, opened_app_state, window)
 }
 
-/// Stages an unsaved theme change so the section reports dirty.
-fn stage_unsaved_theme_change(
+/// Stages an unsaved density change so the section reports dirty.
+fn stage_unsaved_style_change(
     settings: &Entity<SettingsCoordinator>,
     window: &mut VisualTestContext,
 ) {
@@ -72,7 +72,7 @@ fn stage_unsaved_theme_change(
             _ => unreachable!("the appearance section is open"),
         };
         section.update(cx, |section, _| {
-            section.gen_settings.theme = ThemeSetting::Light;
+            section.gen_settings.style = AppStyle::Compact;
         });
     });
 }
@@ -87,7 +87,7 @@ fn active_section(
 #[gpui::test]
 fn a_dirty_section_switch_confirms_through_the_shared_modal(cx: &mut TestAppContext) {
     let (settings, window) = open_settings(cx);
-    stage_unsaved_theme_change(&settings, window);
+    stage_unsaved_style_change(&settings, window);
 
     // The dirty section opens the shared confirmation instead of
     // switching, and the confirmation takes focus.

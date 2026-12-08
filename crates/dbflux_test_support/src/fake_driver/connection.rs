@@ -18,12 +18,10 @@ impl FakeConnection {
         metadata: Arc<DriverMetadata>,
     ) -> Self {
         let secret_stores = match kind {
-            DbKind::AwsSecrets => fake_secret_stores(&state),
             _ => Vec::new(),
         };
 
         let current_region = match &profile.config {
-            DbConfig::AwsSecrets { region, .. } => Some(region.clone()),
             _ => None,
         };
 
@@ -189,20 +187,8 @@ impl Connection for FakeConnection {
 
     fn schema_loading_strategy(&self) -> SchemaLoadingStrategy {
         match self.kind {
-            DbKind::MySQL | DbKind::MariaDB | DbKind::SqlServer => {
-                SchemaLoadingStrategy::LazyPerDatabase
-            }
-            DbKind::Postgres | DbKind::Redshift => SchemaLoadingStrategy::ConnectionPerDatabase,
-            DbKind::SQLite | DbKind::MongoDB | DbKind::Redis => {
-                SchemaLoadingStrategy::SingleDatabase
-            }
-            DbKind::DynamoDB | DbKind::CloudWatchLogs | DbKind::S3 | DbKind::AwsSecrets => {
-                SchemaLoadingStrategy::SingleDatabase
-            }
-            DbKind::ClickHouse | DbKind::DuckDB | DbKind::InfluxDB => {
-                SchemaLoadingStrategy::LazyPerDatabase
-            }
-            DbKind::Turso => SchemaLoadingStrategy::SingleDatabase,
+            DbKind::Postgres => SchemaLoadingStrategy::ConnectionPerDatabase,
+            DbKind::SQLite => SchemaLoadingStrategy::SingleDatabase,
         }
     }
 
@@ -250,8 +236,6 @@ impl Connection for FakeConnection {
 
     fn language_service(&self) -> &dyn dbflux_core::LanguageService {
         match self.kind {
-            DbKind::Redis => &REDIS_LANGUAGE_SERVICE,
-            DbKind::MongoDB => &MONGO_LANGUAGE_SERVICE,
             _ => &SQL_LANGUAGE_SERVICE,
         }
     }

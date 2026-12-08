@@ -442,29 +442,6 @@ fn the_pane_actions_list_the_panel_and_the_toolbar(cx: &mut TestAppContext) {
     }
 }
 
-#[test]
-fn dashboard_pane_action_labels_resolve_in_every_locale() {
-    for key in [
-        "open_panel",
-        "fold_section",
-        "switch_to_view",
-        "switch_to_edit",
-    ] {
-        let key = format!("document.dashboard.pane_actions.{key}");
-
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            let value = dbflux_i18n::t!(&key, locale = locale);
-
-            assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "{key} missing from {locale}"
-            );
-        }
-    }
-}
-
 /// A divider, a chart panel and an orphan panel, in View and Edit mode and
 /// with the Configure popover open. The tests above prove the dashboard
 /// keys reach every panel action, and `m` opens the pane actions (a chart

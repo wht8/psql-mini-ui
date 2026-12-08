@@ -503,64 +503,7 @@ fn profile_config_context(config: &DbConfig) -> (Option<String>, Option<u16>, Op
             database,
             ..
         } => (Some(host.clone()), Some(*port), Some(database.clone())),
-        DbConfig::SQLite { path, .. } | DbConfig::DuckDB { path, .. } => {
-            (None, None, Some(path.to_string_lossy().to_string()))
-        }
-        DbConfig::MySQL {
-            host,
-            port,
-            database,
-            ..
-        } => (Some(host.clone()), Some(*port), database.clone()),
-        DbConfig::MongoDB {
-            host,
-            port,
-            database,
-            ..
-        } => (Some(host.clone()), Some(*port), database.clone()),
-        DbConfig::Redis {
-            host,
-            port,
-            database,
-            ..
-        } => (
-            Some(host.clone()),
-            Some(*port),
-            database.map(|db| db.to_string()),
-        ),
-        DbConfig::DynamoDB { region, table, .. } => (Some(region.clone()), None, table.clone()),
-        DbConfig::CloudWatchLogs { region, .. } => (Some(region.clone()), None, None),
-        DbConfig::InfluxDB {
-            url,
-            default_bucket,
-            ..
-        } => (Some(url.clone()), None, default_bucket.clone()),
-        DbConfig::ClickHouse { url, database, .. } => {
-            (credential_free_authority(url), None, Some(database.clone()))
-        }
-        DbConfig::Turso { url } => (credential_free_authority(url), None, None),
-        DbConfig::SqlServer {
-            host,
-            port,
-            database,
-            ..
-        } => (Some(host.clone()), Some(*port), database.clone()),
-        DbConfig::Redshift {
-            host,
-            port,
-            database,
-            ..
-        } => (Some(host.clone()), Some(*port), Some(database.clone())),
-        DbConfig::S3 {
-            region, endpoint, ..
-        }
-        | DbConfig::AwsSecrets {
-            region, endpoint, ..
-        } => (
-            endpoint.clone().or_else(|| Some(region.clone())),
-            None,
-            None,
-        ),
+        DbConfig::SQLite { path, .. } => (None, None, Some(path.to_string_lossy().to_string())),
         DbConfig::External { values, .. } => {
             let host = values.get("host").cloned();
             let port = values
@@ -570,27 +513,6 @@ fn profile_config_context(config: &DbConfig) -> (Option<String>, Option<u16>, Op
             (host, port, database)
         }
     }
-}
-
-fn credential_free_authority(url: &str) -> Option<String> {
-    let (scheme, remainder) = url.split_once("://")?;
-    if scheme.is_empty()
-        || !scheme.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.')
-        })
-    {
-        return None;
-    }
-
-    let authority = remainder.split(['/', '?', '#']).next()?;
-    let authority = authority
-        .rsplit_once('@')
-        .map_or(authority, |(_, host)| host);
-    if authority.is_empty() {
-        return None;
-    }
-
-    Some(format!("{scheme}://{authority}"))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2150,38 +2072,6 @@ mod tests {
     }
 
     #[test]
-    fn hook_context_from_clickhouse_profile() {
-        let profile = ConnectionProfile::new("clickhouse", DbConfig::default_clickhouse());
-
-        let ctx = HookContext::from_profile(&profile);
-
-        assert_eq!(ctx.host.as_deref(), Some("http://localhost:8123"));
-        assert_eq!(ctx.port, None);
-        assert_eq!(ctx.database.as_deref(), Some("default"));
-    }
-
-    #[test]
-    fn hook_context_removes_url_credentials() {
-        let profile = ConnectionProfile::new(
-            "clickhouse",
-            DbConfig::ClickHouse {
-                url: "https://alice:secret@clickhouse.example.com:8443/query".to_string(),
-                user: "alice".to_string(),
-                database: "default".to_string(),
-                request_timeout_seconds: None,
-            },
-        );
-
-        let context = HookContext::from_profile(&profile);
-
-        assert_eq!(
-            context.host.as_deref(),
-            Some("https://clickhouse.example.com:8443")
-        );
-        assert!(!format!("{context:?}").contains("secret"));
-    }
-
-    #[test]
     fn hook_context_from_external_profile() {
         let values = HashMap::from([
             ("host".to_string(), "ext-host".to_string()),
@@ -2260,15 +2150,6 @@ mod tests {
 
         assert_eq!(context.pre_connect_probe_endpoint(), None);
         assert_eq!(context.host.as_deref(), Some("localhost"));
-    }
-
-    #[test]
-    fn pre_connect_probe_needs_a_port() {
-        let profile = ConnectionProfile::new("clickhouse", DbConfig::default_clickhouse());
-
-        let context = HookContext::from_profile(&profile);
-
-        assert_eq!(context.pre_connect_probe_endpoint(), None);
     }
 
     #[test]
@@ -3920,23 +3801,5 @@ mod tests {
 
         assert!(result.is_err());
         assert!(result.unwrap_err().contains("cancelled"));
-    }
-
-    #[test]
-    fn hook_context_for_turso_exposes_only_credential_free_authority() {
-        let profile = ConnectionProfile::new(
-            "turso",
-            DbConfig::Turso {
-                url: "https://token@tenant.turso.io/path?secret=value".to_string(),
-            },
-        );
-
-        let context = HookContext::from_profile(&profile);
-
-        assert_eq!(context.host.as_deref(), Some("https://tenant.turso.io"));
-        assert!(context.port.is_none());
-        assert!(context.database.is_none());
-        assert!(!format!("{context:?}").contains("token"));
-        assert!(!format!("{context:?}").contains("secret"));
     }
 }

@@ -875,35 +875,4 @@ mod tests {
             gpui::SharedString::from(dbflux_i18n::t!("status_bar.read_only.server.tooltip"))
         );
     }
-
-    #[test]
-    fn read_only_copy_keys_resolve_and_differ_between_reasons_and_locales() {
-        let keys = [
-            "status_bar.read_only.profile.label",
-            "status_bar.read_only.profile.tooltip",
-            "status_bar.read_only.server.label",
-            "status_bar.read_only.server.tooltip",
-        ];
-
-        for key in keys {
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-        }
-
-        let profile_label_en = dbflux_i18n::t!("status_bar.read_only.profile.label", locale = "en");
-        let server_label_en = dbflux_i18n::t!("status_bar.read_only.server.label", locale = "en");
-        assert_ne!(
-            profile_label_en, server_label_en,
-            "profile and server labels must be distinguishable"
-        );
-    }
 }

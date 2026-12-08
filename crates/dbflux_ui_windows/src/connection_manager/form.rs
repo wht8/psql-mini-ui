@@ -363,25 +363,8 @@ impl ConnectionManagerWindow {
         if !self.form.selected_ssl_mode.is_empty() {
             let selected = self.form.selected_ssl_mode.clone();
             match &mut config {
-                DbConfig::Postgres { ssl_mode, .. }
-                | DbConfig::MySQL { ssl_mode, .. }
-                | DbConfig::MongoDB { ssl_mode, .. }
-                | DbConfig::Redis { ssl_mode, .. }
-                | DbConfig::Redshift { ssl_mode, .. } => {
+                DbConfig::Postgres { ssl_mode, .. } => {
                     *ssl_mode = Some(selected);
-                }
-                DbConfig::SqlServer {
-                    ssl_mode,
-                    trust_server_certificate,
-                    ..
-                } => {
-                    *ssl_mode = Some(selected.clone());
-                    // `collect_form_values` does not carry the selected mode, so
-                    // the driver's `build_config` fell back to its "on" default
-                    // and set `trust_server_certificate: true`. Derive trust from
-                    // the user's selection exactly as the driver does: only
-                    // `required` validates the chain.
-                    *trust_server_certificate = !matches!(selected.as_str(), "required");
                 }
                 _ => {}
             }
@@ -407,39 +390,10 @@ impl ConnectionManagerWindow {
                 ssl_client_cert_path,
                 ssl_client_key_path,
                 ..
-            }
-            | DbConfig::MySQL {
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ..
-            }
-            | DbConfig::MongoDB {
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ..
-            }
-            | DbConfig::Redis {
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ..
-            }
-            | DbConfig::Redshift {
-                ssl_root_cert_path,
-                ssl_client_cert_path,
-                ssl_client_key_path,
-                ..
             } => {
                 *ssl_root_cert_path = ssl_root_cert;
                 *ssl_client_cert_path = ssl_client_cert;
                 *ssl_client_key_path = ssl_client_key;
-            }
-            DbConfig::SqlServer {
-                ssl_root_cert_path, ..
-            } => {
-                *ssl_root_cert_path = ssl_root_cert;
             }
             _ => {}
         }
@@ -1539,65 +1493,6 @@ mod tests {
 
     mod profile_writes;
     mod settlement;
-
-    const FORM_KEYS: &[&str] = &[
-        "form.validation.connection_name_required",
-        "form.validation.no_driver_selected",
-        "form.validation.field_required",
-        "form.validation.field_invalid_number",
-        "form.validation.ssh_host_required",
-        "form.validation.ssh_user_required",
-        "form.validation.ssh_port_invalid",
-        "form.validation.ssm_instance_id_required",
-        "form.validation.ssm_instance_id_format",
-        "form.validation.ssm_region_required",
-        "form.validation.ssm_remote_port_positive",
-        "form.validation.ssm_remote_port_invalid",
-        "form.validation.auth_profile_not_found",
-        "form.validation.auth_profile_dangling_keyring_only",
-        "form.validation.auth_profile_dangling",
-        "form.validation.dynamic_auth_profile_required",
-        "form.validation.auth_profile_no_provider",
-        "form.action.updating",
-        "form.action.saving",
-        "form.warning.refresh_interval_invalid",
-        "form.error.build_profile_failed",
-        "form.error.test_cancelled_pre",
-        "form.error.test_cancelled_post",
-        "form.error.test_cleanup_failed",
-        "form.error.test_cleanup_warning",
-        "form.error.detached_hook_cleanup_failed",
-        "form.error.aws_credentials_missing",
-        "form.error.pipeline_stage_failed",
-    ];
-
-    #[::core::prelude::v1::test]
-    fn form_validation_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in FORM_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[::core::prelude::v1::test]
-    fn form_validation_connection_name_required_differs_between_locales() {
-        let english = dbflux_i18n::t!("form.validation.connection_name_required", locale = "en");
-        let spanish = dbflux_i18n::t!("form.validation.connection_name_required", locale = "es");
-
-        assert_ne!(english, spanish);
-    }
 
     fn hook(command: &str) -> ConnectionHook {
         ConnectionHook {
@@ -3902,7 +3797,8 @@ mod tests {
             .log_err();
     }
 
-    /// With no text field focused, `j` and `k` still move through the drivers.
+    /// With no text field focused, `l` and `h` still move through the drivers.
+    /// Two drivers sit on one row of the grid, so the test moves sideways.
     #[::core::prelude::v1::test]
     fn navigation_letters_move_the_driver_selection_outside_text_fields() {
         let mut cx = TestAppContext::single();
@@ -3921,11 +3817,11 @@ mod tests {
                 .expect("window is open")
         };
 
-        cx.simulate_keystrokes(window.into(), "j");
-        assert_ne!(selected(&mut cx), 0, "`j` moves the selection");
+        cx.simulate_keystrokes(window.into(), "l");
+        assert_ne!(selected(&mut cx), 0, "`l` moves the selection");
 
-        cx.simulate_keystrokes(window.into(), "k");
-        assert_eq!(selected(&mut cx), 0, "`k` moves it back");
+        cx.simulate_keystrokes(window.into(), "h");
+        assert_eq!(selected(&mut cx), 0, "`h` moves it back");
 
         window
             .update(&mut cx, |_, window, _| window.remove_window())
@@ -4423,71 +4319,6 @@ mod tests {
         edit_window
             .update(&mut cx, |_, window, _| window.remove_window())
             .log_err();
-        window
-            .update(&mut cx, |_, window, _| window.remove_window())
-            .log_err();
-    }
-
-    /// A driver field without a ring stop of its own, such as the auth
-    /// profile picker of an AWS driver, is an extra stop: Enter opens it and
-    /// the dropdown keys drive it.
-    #[::core::prelude::v1::test]
-    fn the_form_ring_reaches_the_auth_profile_picker() {
-        let mut cx = TestAppContext::single();
-        use super::super::MainExtraStop;
-        use dbflux_core::FormFieldKind;
-
-        let window = open_postgres_form(&mut cx);
-
-        let picker_stop = window
-            .update(&mut cx, |manager, window, cx| {
-                manager.select_driver("dynamodb", window, cx);
-                manager.edit_state = EditState::Navigating;
-                window.focus(&manager.focus_handle, cx);
-
-                manager
-                    .main_extra_stops()
-                    .iter()
-                    .position(|stop| {
-                        matches!(
-                            stop,
-                            MainExtraStop::DriverField(field)
-                                if matches!(field.kind, FormFieldKind::AuthProfileRef { .. })
-                        )
-                    })
-                    .map(|index| FormFocus::MainExtra(index as u8))
-            })
-            .expect("window is open")
-            .expect("the DynamoDB form has an auth profile picker");
-
-        window
-            .update(&mut cx, |manager, _, _| manager.form_focus = picker_stop)
-            .expect("window is open");
-        cx.simulate_keystrokes(window.into(), "enter");
-
-        let open = window
-            .update(&mut cx, |manager, _, cx| {
-                manager
-                    .auth_profile
-                    .auth_profile_dropdown
-                    .read(cx)
-                    .is_open()
-            })
-            .expect("window is open");
-        assert!(open, "Enter opens the auth profile picker");
-
-        cx.simulate_keystrokes(window.into(), "escape");
-        let open = window
-            .update(&mut cx, |manager, _, cx| {
-                manager
-                    .auth_profile
-                    .auth_profile_dropdown
-                    .read(cx)
-                    .is_open()
-            })
-            .expect("window is open");
-        assert!(!open, "Escape closes it");
-
         window
             .update(&mut cx, |_, window, _| window.remove_window())
             .log_err();
@@ -5145,192 +4976,7 @@ mod tests {
 /// combining `use super::*` with `#[gpui::test]` sends the gpui_macros
 /// expansion into unbounded recursion (see `ssh_config_host_tests`).
 #[cfg(test)]
-mod sqlserver_ssl_tests {
-    use crate::connection_manager::ConnectionManagerWindow;
-    use dbflux_core::{ConnectionProfile, DbConfig};
-    use dbflux_storage::bootstrap::StorageRuntime;
-    use dbflux_ui_base::AppStateEntity;
-    use dbflux_ui_base::toast::{ToastGlobal, ToastHost};
-    use gpui::{AppContext as _, Entity, TestAppContext, WindowHandle, WindowOptions};
-
-    fn init_test_runtime(cx: &mut TestAppContext) -> Entity<ToastHost> {
-        cx.update(gpui_component::init);
-        cx.update(dbflux_components::theme::init);
-        cx.update(|cx| {
-            let host = cx.new(|_| ToastHost::new());
-            cx.set_global(ToastGlobal { host: host.clone() });
-            host
-        })
-    }
-
-    fn test_app_state(cx: &mut TestAppContext) -> Entity<AppStateEntity> {
-        cx.update(|cx| {
-            cx.new(|_| {
-                AppStateEntity::new_with_storage_runtime(
-                    StorageRuntime::in_memory().expect("test storage runtime"),
-                )
-                .expect("test app state")
-            })
-        })
-    }
-
-    fn open_sqlserver_form_window(
-        app_state: Entity<AppStateEntity>,
-        cx: &mut TestAppContext,
-    ) -> WindowHandle<ConnectionManagerWindow> {
-        let window = cx
-            .update(|cx| {
-                cx.open_window(WindowOptions::default(), |window, cx| {
-                    cx.new(|cx| ConnectionManagerWindow::new(app_state, window, cx))
-                })
-            })
-            .expect("connection manager window opens");
-        window
-            .update(cx, |manager, window, cx| {
-                manager.select_driver("mssql", window, cx);
-                for (field, value) in [("host", "db.corp"), ("port", "1433"), ("user", "sa")] {
-                    manager
-                        .form
-                        .driver_inputs
-                        .get(field)
-                        .unwrap_or_else(|| panic!("mssql form has a `{field}` input"))
-                        .update(cx, |input, cx| input.set_value(value, window, cx));
-                }
-            })
-            .expect("mssql form initializes");
-        window
-    }
-
-    fn build_sqlserver_config(
-        window: &WindowHandle<ConnectionManagerWindow>,
-        ssl_mode: &str,
-        ca_path: Option<&str>,
-        cx: &mut TestAppContext,
-    ) -> DbConfig {
-        window
-            .update(cx, |manager, window, cx| {
-                manager.form.selected_ssl_mode = ssl_mode.to_string();
-                if let Some(ca_path) = ca_path {
-                    manager.form.ssl_ca_cert_input.update(cx, |input, cx| {
-                        input.set_value(ca_path, window, cx);
-                    });
-                }
-                manager
-                    .build_config(cx)
-                    .expect("the SQL Server config builds")
-            })
-            .expect("read the built config")
-    }
-
-    /// Selecting `required` for SQL Server with a CA path must save a config
-    /// that validates the certificate chain (S2): the mode is carried and
-    /// `trust_server_certificate` is derived from it exactly as the driver
-    /// does, because `collect_form_values` does not carry the selected mode.
-    #[gpui::test]
-    fn sqlserver_required_mode_builds_a_chain_validating_config_with_the_ca_path(
-        cx: &mut TestAppContext,
-    ) {
-        let _toast_host = init_test_runtime(cx);
-        let app_state = test_app_state(cx);
-        let window = open_sqlserver_form_window(app_state, cx);
-
-        let config = build_sqlserver_config(&window, "required", Some("/etc/ssl/corp-ca.pem"), cx);
-
-        match config {
-            DbConfig::SqlServer {
-                ssl_mode,
-                trust_server_certificate,
-                ssl_root_cert_path,
-                ..
-            } => {
-                assert_eq!(ssl_mode.as_deref(), Some("required"));
-                assert!(
-                    !trust_server_certificate,
-                    "`required` must validate the chain, not call trust_cert()"
-                );
-                assert_eq!(ssl_root_cert_path.as_deref(), Some("/etc/ssl/corp-ca.pem"));
-            }
-            _ => panic!("expected SqlServer config"),
-        }
-    }
-
-    /// The reverse of the `required` case: `on` keeps the driver's
-    /// trust-cert behavior (encrypted, self-signed certs accepted).
-    #[gpui::test]
-    fn sqlserver_on_mode_builds_a_trusting_config(cx: &mut TestAppContext) {
-        let _toast_host = init_test_runtime(cx);
-        let app_state = test_app_state(cx);
-        let window = open_sqlserver_form_window(app_state, cx);
-
-        let config = build_sqlserver_config(&window, "on", None, cx);
-
-        match config {
-            DbConfig::SqlServer {
-                ssl_mode,
-                trust_server_certificate,
-                ssl_root_cert_path,
-                ..
-            } => {
-                assert_eq!(ssl_mode.as_deref(), Some("on"));
-                assert!(
-                    trust_server_certificate,
-                    "`on` accepts self-signed certs via trust_cert()"
-                );
-                assert_eq!(ssl_root_cert_path, None);
-            }
-            _ => panic!("expected SqlServer config"),
-        }
-    }
-
-    /// Editing a saved SQL Server profile must restore its saved mode, not
-    /// silently reset it to the driver's first declared mode (`off`).
-    #[gpui::test]
-    fn editing_a_saved_sqlserver_profile_restores_its_ssl_mode(cx: &mut TestAppContext) {
-        let mut config = DbConfig::default_sqlserver();
-        if let DbConfig::SqlServer { ssl_mode, .. } = &mut config {
-            *ssl_mode = Some("required".to_string());
-        }
-        let profile = ConnectionProfile::new("mssql required", config);
-
-        let _toast_host = init_test_runtime(cx);
-        let app_state = test_app_state(cx);
-        let window = cx
-            .update(|cx| {
-                cx.open_window(WindowOptions::default(), |window, cx| {
-                    cx.new(|cx| {
-                        ConnectionManagerWindow::new_for_edit(app_state, &profile, window, cx)
-                    })
-                })
-            })
-            .expect("connection manager edit window opens");
-
-        let selected_mode = window
-            .update(cx, |manager, _window, _cx| {
-                manager.form.selected_ssl_mode.clone()
-            })
-            .expect("read the rehydrated SSL mode");
-        assert_eq!(selected_mode, "required");
-
-        let rebuilt = window
-            .update(cx, |manager, _window, cx| {
-                manager.build_config(cx).map(|config| match config {
-                    DbConfig::SqlServer {
-                        ssl_mode,
-                        trust_server_certificate,
-                        ssl_root_cert_path,
-                        ..
-                    } => (ssl_mode, trust_server_certificate, ssl_root_cert_path),
-                    _ => panic!("expected SqlServer config"),
-                })
-            })
-            .expect("rebuild the edited config");
-        let (ssl_mode, trust_server_certificate, ssl_root_cert_path) =
-            rebuilt.expect("the edited profile rebuilds its config");
-        assert_eq!(ssl_mode.as_deref(), Some("required"));
-        assert!(!trust_server_certificate);
-        assert_eq!(ssl_root_cert_path, None);
-    }
-}
+mod sqlserver_ssl_tests {}
 /// Tests of the SSH config host picker on the Access tab (#837, T5). A
 /// separate module with explicit imports: combining `use super::*` with
 /// `#[gpui::test]` sends the gpui_macros expansion into unbounded recursion

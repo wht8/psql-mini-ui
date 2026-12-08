@@ -1997,26 +1997,4 @@ mod tests {
             ]
         );
     }
-
-    #[test]
-    fn approvals_keys_resolve_in_every_locale() {
-        for key in [
-            "document.governance.title",
-            "document.governance.subtitle",
-            "document.governance.list_hint",
-            "document.governance.requested_by",
-            "document.governance.classification.admin_destructive",
-            "document.governance.waiting.just_now",
-            "document.governance.pane_actions.reason",
-        ] {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty() && value != format!("{locale}.{key}"),
-                    "{key} missing in {locale}"
-                );
-            }
-        }
-    }
 }

@@ -259,32 +259,3 @@ fn the_callers_labels_are_shown(cx: &mut TestAppContext) {
         "the caller's primary label reaches the rendered button"
     );
 }
-
-#[test]
-fn confirm_shared_labels_resolve_in_every_locale() {
-    for key in ["modals.confirm.cancel", "modals.confirm.confirm"] {
-        for locale in ["en", "es", "ko", "zh_Hans"] {
-            let value = dbflux_i18n::t!(key, locale = locale);
-            assert!(!value.is_empty(), "{key} resolved empty for {locale}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "{key} missing in {locale}"
-            );
-        }
-    }
-}
-
-#[test]
-fn confirm_shared_labels_are_translated_outside_english() {
-    for key in ["modals.confirm.cancel", "modals.confirm.confirm"] {
-        let en = dbflux_i18n::t!(key, locale = "en");
-        for locale in ["es", "ko", "zh_Hans"] {
-            assert_ne!(
-                dbflux_i18n::t!(key, locale = locale),
-                en,
-                "English fallback for {key} in {locale}"
-            );
-        }
-    }
-}

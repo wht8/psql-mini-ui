@@ -1564,43 +1564,6 @@ mod tests {
         );
     }
 
-    /// Every `document.migrate_wizard.confirm.mode_label.*` key resolves to a
-    /// non-empty, non-fallback value in both locales, and diverges between
-    /// locales — exhaustive over every `TableMappingMode` variant.
-    #[test]
-    fn mapping_mode_label_resolves_and_differs_in_both_locales() {
-        for mode in [
-            TableMappingMode::Create,
-            TableMappingMode::Existing,
-            TableMappingMode::Recreate,
-            TableMappingMode::Skip,
-            TableMappingMode::Truncate,
-        ] {
-            let key = match mode {
-                TableMappingMode::Create => "document.migrate_wizard.confirm.mode_label.create",
-                TableMappingMode::Existing => "document.migrate_wizard.confirm.mode_label.existing",
-                TableMappingMode::Recreate => "document.migrate_wizard.confirm.mode_label.recreate",
-                TableMappingMode::Skip => "document.migrate_wizard.confirm.mode_label.skip",
-                TableMappingMode::Truncate => "document.migrate_wizard.confirm.mode_label.truncate",
-            };
-
-            for locale in ["en", "es"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-                assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-                assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "{key} missing from {locale} catalog"
-                );
-            }
-
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert_ne!(en, es, "{key} must differ between en and es");
-        }
-    }
-
     #[test]
     fn build_plan_summary_maps_each_config_to_a_row_with_destructive_flag() {
         let configs = [

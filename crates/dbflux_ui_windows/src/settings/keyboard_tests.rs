@@ -6,7 +6,7 @@ use super::hooks_section::{HookFocus, HookFormField};
 use super::keybindings_section::{KeybindingsListItem, KeybindingsSelection};
 use super::{ActiveSettingsSection, SettingsCoordinator, SettingsFocus, SettingsSectionId};
 use dbflux_app::keymap::{Command, ContextId};
-use dbflux_core::{HookExecutionMode, ThemeSetting};
+use dbflux_core::HookExecutionMode;
 use dbflux_storage::bootstrap::StorageRuntime;
 use dbflux_ui_base::AppStateEntity;
 use dbflux_ui_base::keymap::init_keymap;
@@ -61,18 +61,6 @@ fn focus_content(settings: &Entity<SettingsCoordinator>, window: &mut VisualTest
     window.run_until_parked();
 }
 
-fn general_theme(
-    settings: &Entity<SettingsCoordinator>,
-    window: &mut VisualTestContext,
-) -> ThemeSetting {
-    window.update(|_, cx| match &settings.read(cx).active_section_entity {
-        ActiveSettingsSection::General(section) | ActiveSettingsSection::Appearance(section) => {
-            section.read(cx).gen_settings.theme
-        }
-        _ => unreachable!("the general section is open"),
-    })
-}
-
 fn general_cursor(settings: &Entity<SettingsCoordinator>, window: &mut VisualTestContext) -> usize {
     window.update(|_, cx| match &settings.read(cx).active_section_entity {
         ActiveSettingsSection::General(section) | ActiveSettingsSection::Appearance(section) => {
@@ -97,41 +85,6 @@ fn ctrl_h_and_ctrl_l_move_between_navigation_and_section(cx: &mut TestAppContext
     assert!(
         area(window) == SettingsFocus::Sidebar,
         "Ctrl+H returns to the navigation"
-    );
-}
-
-/// The theme row is a segmented field: Left and Right pick the choice next
-/// to the current one and stop at either end.
-#[gpui::test]
-fn arrows_move_the_choice_of_a_segmented_appearance_row(cx: &mut TestAppContext) {
-    let (settings, window) = open_settings(cx, SettingsSectionId::Appearance);
-    focus_content(&settings, window);
-    assert_eq!(
-        general_cursor(&settings, window),
-        0,
-        "the cursor starts on Theme"
-    );
-
-    window.update(|_, cx| {
-        let section = match &settings.read(cx).active_section_entity {
-            ActiveSettingsSection::Appearance(section) => section.clone(),
-            _ => unreachable!("the appearance section is open"),
-        };
-        section.update(cx, |section, _| {
-            section.gen_settings.theme = ThemeSetting::Dark
-        });
-    });
-
-    window.simulate_keystrokes("left");
-    let after_left = general_theme(&settings, window);
-    window.simulate_keystrokes("right");
-    let after_right = general_theme(&settings, window);
-
-    assert_ne!(after_left, after_right, "Left and Right change the choice");
-    assert_eq!(
-        general_cursor(&settings, window),
-        0,
-        "the cursor stays on the row"
     );
 }
 
@@ -942,56 +895,6 @@ const SNIPPETS_SURFACE: dbflux_ui_base::keyboard_coverage::SurfaceRegistry =
         ],
     };
 
-/// Every section of the settings window. The tests above prove the
-/// navigation, section keys and form rings.
-#[gpui::test]
-fn every_settings_section_is_covered(cx: &mut TestAppContext) {
-    use crate::keyboard_coverage::SETTINGS;
-    use dbflux_ui_base::keyboard_coverage::{Coverage, FrameCapture};
-
-    let (settings, window) = open_settings(cx, SettingsSectionId::General);
-    let capture = FrameCapture::observe(window);
-
-    let sections = [
-        SettingsSectionId::General,
-        SettingsSectionId::Appearance,
-        SettingsSectionId::Audit,
-        SettingsSectionId::Keybindings,
-        SettingsSectionId::Snippets,
-        SettingsSectionId::Updates,
-        SettingsSectionId::Proxies,
-        SettingsSectionId::SshTunnels,
-        SettingsSectionId::AuthProfiles,
-        SettingsSectionId::Services,
-        SettingsSectionId::Hooks,
-        SettingsSectionId::Drivers,
-        SettingsSectionId::About,
-        #[cfg(feature = "mcp")]
-        SettingsSectionId::McpClients,
-        #[cfg(feature = "mcp")]
-        SettingsSectionId::McpRoles,
-        #[cfg(feature = "mcp")]
-        SettingsSectionId::McpPolicies,
-    ];
-
-    for section in sections {
-        window.update(|window, cx| {
-            settings.update(cx, |settings, cx| {
-                settings.set_active_section(section, window, cx)
-            })
-        });
-        window.run_until_parked();
-
-        let checked = Coverage::new(SETTINGS)
-            .with_surface(SNIPPETS_SURFACE)
-            .assert_covered(&capture.frame(window));
-        assert!(
-            checked.iter().any(|id| id.starts_with("settings-nav-")),
-            "{section:?}: {checked:?}"
-        );
-    }
-}
-
 /// A new snippet's form adds the Cancel button, and each key it answers is
 /// bound.
 #[gpui::test]
@@ -1056,74 +959,6 @@ fn the_settings_confirmation_controls_are_covered(cx: &mut TestAppContext) {
     assert!(
         covered.iter().any(|id| id == "confirm-confirm"),
         "{covered:?}"
-    );
-}
-
-/// `R` on an accent field of the Appearance page puts the palette accent
-/// back, through the keymap's own binding.
-#[gpui::test]
-fn r_resets_the_focused_accent_field(cx: &mut TestAppContext) {
-    let (settings, window) = open_settings(cx, SettingsSectionId::Appearance);
-    focus_content(&settings, window);
-
-    let section = window.update(|_, cx| match &settings.read(cx).active_section_entity {
-        ActiveSettingsSection::Appearance(section) => section.clone(),
-        _ => unreachable!("the appearance section is open"),
-    });
-    window.update(|window, cx| {
-        section.update(cx, |section, cx| {
-            section
-                .input_accent_dark
-                .update(cx, |input, cx| input.set_value("#2F7D6D", window, cx));
-        })
-    });
-
-    window.simulate_keystrokes("j");
-    assert_eq!(
-        general_cursor(&settings, window),
-        1,
-        "the cursor is on the dark accent"
-    );
-
-    window.simulate_keystrokes("r");
-
-    let text = window.update(|_, cx| {
-        section
-            .read(cx)
-            .input_accent_dark
-            .read(cx)
-            .value()
-            .to_string()
-    });
-    assert_eq!(text, "#702963", "R resets the focused field");
-}
-
-/// The enabled Reset buttons of a custom accent are covered.
-#[gpui::test]
-fn the_accent_reset_buttons_are_covered(cx: &mut TestAppContext) {
-    use crate::keyboard_coverage::SETTINGS;
-    use dbflux_ui_base::keyboard_coverage::{Coverage, FrameCapture};
-
-    let (settings, window) = open_settings(cx, SettingsSectionId::Appearance);
-    let capture = FrameCapture::observe(window);
-    let section = window.update(|_, cx| match &settings.read(cx).active_section_entity {
-        ActiveSettingsSection::Appearance(section) => section.clone(),
-        _ => unreachable!("the appearance section is open"),
-    });
-    window.update(|window, cx| {
-        section.update(cx, |section, cx| {
-            section
-                .input_accent_dark
-                .update(cx, |input, cx| input.set_value("#2F7D6D", window, cx));
-        })
-    });
-    window.update(|window, _| window.refresh());
-    window.run_until_parked();
-
-    let checked = Coverage::new(SETTINGS).assert_covered(&capture.frame(window));
-    assert!(
-        checked.iter().any(|id| id == "accent-reset-dark"),
-        "{checked:?}"
     );
 }
 

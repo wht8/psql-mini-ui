@@ -131,8 +131,6 @@ pub struct SchemaVizDocument {
     pub show_types: bool,
     pub show_indexes: bool,
     pub table_cap_warning: bool,
-    #[cfg(feature = "telemetry")]
-    usage_ticket: Option<dbflux_core::observability::usage::UsageTicket>,
     // Cancellation
     cancel_token: Option<Arc<CancelToken>>,
     // Pending toast notification (set from sync context, flushed in render)
@@ -237,9 +235,6 @@ impl SchemaVizDocument {
         database: Option<String>,
         mode: SchemaVizMode,
         app_state: Entity<AppStateEntity>,
-        #[cfg(feature = "telemetry")] usage_ticket: Option<
-            dbflux_core::observability::usage::UsageTicket,
-        >,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -295,8 +290,6 @@ impl SchemaVizDocument {
             show_types: true,
             show_indexes: false,
             table_cap_warning: false,
-            #[cfg(feature = "telemetry")]
-            usage_ticket,
             cancel_token: None,
             pending_toast: None,
             layout_menu_open: false,

@@ -59,23 +59,6 @@ const POSTGRES_TLS_MODES: &[&str] = &[
     "verify-full",
 ];
 
-/// TablePlus offers ALLOW for MySQL; DBFlux has no such mode, and PREFERRED is
-/// the closest that still uses TLS when the server offers it.
-const MYSQL_TLS_MODES: &[&str] = &[
-    "PREFERRED",
-    "DISABLED",
-    "REQUIRED",
-    "PREFERRED",
-    "VERIFY_CA",
-    "VERIFY_IDENTITY",
-];
-
-/// TablePlus labels these Preferred, Enforce and Verify server cert.
-const MARIADB_TLS_MODES: &[&str] = &["PREFERRED", "REQUIRED", "VERIFY_IDENTITY"];
-
-/// TablePlus labels these SSL_OFF and SSL_VERIFY_NONE.
-const REDIS_TLS_MODES: &[&str] = &["off", "on"];
-
 const PASSWORD_SKIP_REASON: &str =
     "TablePlus does not store passwords in its connection file; re-enter it after import";
 
@@ -212,10 +195,6 @@ fn map_connection(entry: &Entry<'_>) -> Result<ExternalImportCandidate, String> 
 
     let (config, kind) = match driver.as_str() {
         "PostgreSQL" => (postgres_config(entry)?, DbKind::Postgres),
-        "MySQL" => (mysql_config(entry, MYSQL_TLS_MODES)?, DbKind::MySQL),
-        "MariaDB" => (mysql_config(entry, MARIADB_TLS_MODES)?, DbKind::MariaDB),
-        "MicrosoftSQLServer" => (sql_server_config(entry)?, DbKind::SqlServer),
-        "Redis" => (redis_config(entry)?, DbKind::Redis),
         "SQLite" => (sqlite_config(entry)?, DbKind::SQLite),
         other => return Err(format!("unsupported driver '{other}'")),
     };
@@ -245,69 +224,6 @@ fn postgres_config(entry: &Entry<'_>) -> Result<DbConfig, String> {
         ssl_client_key_path: None,
         ssh_tunnel: ssh_tunnel(entry)?,
         ssh_tunnel_profile_id: None,
-    })
-}
-
-fn mysql_config(entry: &Entry<'_>, tls_modes: &[&str]) -> Result<DbConfig, String> {
-    Ok(DbConfig::MySQL {
-        use_uri: false,
-        uri: None,
-        host: entry.required_host()?,
-        port: entry.port("DatabasePort").unwrap_or(3306),
-        user: entry.text("DatabaseUser").unwrap_or_default(),
-        database: entry.text("DatabaseName"),
-        ssl_mode: entry.tls_mode(tls_modes)?,
-        ssl_root_cert_path: None,
-        ssl_client_cert_path: None,
-        ssl_client_key_path: None,
-        ssh_tunnel: ssh_tunnel(entry)?,
-        ssh_tunnel_profile_id: None,
-    })
-}
-
-fn sql_server_config(entry: &Entry<'_>) -> Result<DbConfig, String> {
-    Ok(DbConfig::SqlServer {
-        use_uri: false,
-        uri: None,
-        host: entry.required_host()?,
-        port: entry.port("DatabasePort").unwrap_or(1433),
-        user: entry.text("DatabaseUser").unwrap_or_default(),
-        database: entry.text("DatabaseName"),
-        instance: None,
-        ssl_mode: None,
-        trust_server_certificate: false,
-        ssl_root_cert_path: None,
-        ssh_tunnel: ssh_tunnel(entry)?,
-        ssh_tunnel_profile_id: None,
-    })
-}
-
-/// TablePlus saves the Redis "Mode" dropdown as `DriverVersion`: 0 for
-/// Default, 1 for Sentinel.
-fn redis_config(entry: &Entry<'_>) -> Result<DbConfig, String> {
-    if entry.integer("DriverVersion").unwrap_or(0) != 0 {
-        return Err("only Redis connections in Default mode are supported".to_string());
-    }
-
-    Ok(DbConfig::Redis {
-        use_uri: false,
-        uri: None,
-        host: entry.required_host()?,
-        port: entry.port("DatabasePort").unwrap_or(6379),
-        user: entry.text("DatabaseUser"),
-        database: entry
-            .text("DatabaseName")
-            .and_then(|index| index.trim().parse::<u32>().ok()),
-        tls: false,
-        ssl_mode: entry.tls_mode(REDIS_TLS_MODES)?,
-        ssl_root_cert_path: None,
-        ssl_client_cert_path: None,
-        ssl_client_key_path: None,
-        ssh_tunnel: ssh_tunnel(entry)?,
-        ssh_tunnel_profile_id: None,
-        topology: None,
-        sentinel_master_name: None,
-        additional_nodes: None,
     })
 }
 

@@ -19,12 +19,6 @@ impl SecretView {
             .unwrap_or(SecretStoreMetrics::DETAILS_WIDTH)
     }
 
-    /// The gutter's focus handle, for the tests that press its keys.
-    #[cfg(test)]
-    pub(in crate::secret_store) fn details_grip_focus(&self) -> &FocusHandle {
-        &self.details_grip_focus
-    }
-
     fn set_details_width(&mut self, width: Pixels, cx: &mut Context<Self>) {
         let width = width.clamp(SecretStoreMetrics::DETAILS_MIN_WIDTH, DETAILS_MAX_WIDTH);
 

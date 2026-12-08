@@ -292,41 +292,7 @@ impl SecretManager {
                 ssh_tunnel_profile_id,
                 ..
             } => (ssh_tunnel.as_ref(), *ssh_tunnel_profile_id),
-            DbConfig::MySQL {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => (ssh_tunnel.as_ref(), *ssh_tunnel_profile_id),
-            DbConfig::MongoDB {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => (ssh_tunnel.as_ref(), *ssh_tunnel_profile_id),
-            DbConfig::Redis {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => (ssh_tunnel.as_ref(), *ssh_tunnel_profile_id),
-            DbConfig::SqlServer {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => (ssh_tunnel.as_ref(), *ssh_tunnel_profile_id),
-            DbConfig::Redshift {
-                ssh_tunnel,
-                ssh_tunnel_profile_id,
-                ..
-            } => (ssh_tunnel.as_ref(), *ssh_tunnel_profile_id),
-            DbConfig::SQLite { .. }
-            | DbConfig::DynamoDB { .. }
-            | DbConfig::CloudWatchLogs { .. }
-            | DbConfig::InfluxDB { .. }
-            | DbConfig::S3 { .. }
-            | DbConfig::AwsSecrets { .. }
-            | DbConfig::ClickHouse { .. }
-            | DbConfig::Turso { .. }
-            | DbConfig::DuckDB { .. }
-            | DbConfig::External { .. } => {
+            DbConfig::SQLite { .. } | DbConfig::External { .. } => {
                 return None;
             }
         };
@@ -643,23 +609,5 @@ mod tests {
                 .expect("an unavailable keyring is not a read failure")
                 .is_none()
         );
-    }
-
-    #[test]
-    fn turso_profiles_do_not_request_ssh_secrets() {
-        let profile = ConnectionProfile::new(
-            "turso",
-            DbConfig::Turso {
-                url: "https://example.turso.io".to_string(),
-            },
-        );
-        let manager = SecretManager::new(Box::new(FakeSecretStore {
-            available: true,
-            fail_get: false,
-            fail_set: false,
-            values: Mutex::new(HashMap::new()),
-        }));
-
-        assert!(manager.get_ssh_secret_for_profile(&profile, &[]).is_none());
     }
 }

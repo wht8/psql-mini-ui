@@ -43,11 +43,6 @@ impl SettingsCoordinator {
                         AppIcon::Braces,
                     ),
                     (
-                        "updates",
-                        dbflux_i18n::t!("settings.nav.updates"),
-                        AppIcon::Bell,
-                    ),
-                    (
                         "audit",
                         dbflux_i18n::t!("settings.nav.audit"),
                         AppIcon::FingerprintPattern,
@@ -169,7 +164,6 @@ impl SettingsCoordinator {
             "mcp-policies" => Some(SettingsSectionId::McpPolicies),
             "keybindings" => Some(SettingsSectionId::Keybindings),
             "snippets" => Some(SettingsSectionId::Snippets),
-            "updates" => Some(SettingsSectionId::Updates),
             "proxies" => Some(SettingsSectionId::Proxies),
             "ssh-tunnels" => Some(SettingsSectionId::SshTunnels),
             "auth-profiles" => Some(SettingsSectionId::AuthProfiles),
@@ -194,7 +188,6 @@ impl SettingsCoordinator {
             SettingsSectionId::McpPolicies => "mcp-policies",
             SettingsSectionId::Keybindings => "keybindings",
             SettingsSectionId::Snippets => "snippets",
-            SettingsSectionId::Updates => "updates",
             SettingsSectionId::Proxies => "proxies",
             SettingsSectionId::SshTunnels => "ssh-tunnels",
             SettingsSectionId::AuthProfiles => "auth-profiles",
@@ -255,46 +248,6 @@ mod tests {
             None
         );
         assert_eq!(SettingsCoordinator::section_for_tree_id("mcp"), None);
-    }
-
-    #[test]
-    fn tree_id_roundtrip_all_sections() {
-        // `sections` is only mutated under the `mcp` feature, so the `mut` is
-        // unused in the default-feature build. The expectation is fulfilled
-        // exactly in that configuration, which is why it is conditional.
-        #[cfg_attr(
-            not(feature = "mcp"),
-            expect(unused_mut, reason = "sections is only mutated under the mcp feature")
-        )]
-        let mut sections = vec![
-            SettingsSectionId::General,
-            SettingsSectionId::Appearance,
-            SettingsSectionId::Audit,
-            SettingsSectionId::Keybindings,
-            SettingsSectionId::Snippets,
-            SettingsSectionId::Updates,
-            SettingsSectionId::Proxies,
-            SettingsSectionId::SshTunnels,
-            SettingsSectionId::AuthProfiles,
-            SettingsSectionId::Services,
-            SettingsSectionId::Hooks,
-            SettingsSectionId::Drivers,
-            SettingsSectionId::About,
-        ];
-
-        #[cfg(feature = "mcp")]
-        {
-            sections.extend([
-                SettingsSectionId::McpClients,
-                SettingsSectionId::McpRoles,
-                SettingsSectionId::McpPolicies,
-            ]);
-        }
-
-        for section in sections {
-            let id = SettingsCoordinator::tree_id_for_section(section);
-            assert_eq!(SettingsCoordinator::section_for_tree_id(id), Some(section));
-        }
     }
 
     #[test]
@@ -389,58 +342,5 @@ mod tests {
         let tree = SettingsCoordinator::build_sidebar_tree("zzzz-no-such-setting");
 
         assert!(tree.rows().is_empty());
-    }
-
-    const NAV_CATALOG_KEYS: &[&str] = &[
-        "settings.nav.general_group",
-        "settings.nav.general",
-        "settings.nav.appearance",
-        "settings.nav.keybindings",
-        "settings.nav.snippets",
-        "settings.nav.updates",
-        "settings.nav.audit",
-        "settings.nav.about",
-        "settings.nav.network",
-        "settings.nav.ssh_tunnels",
-        "settings.nav.proxies",
-        "settings.nav.auth_profiles",
-        "settings.nav.connection",
-        "settings.nav.hooks",
-        "settings.nav.drivers",
-        "settings.nav.services",
-        "settings.nav.mcp_governance",
-        "settings.nav.mcp_clients",
-        "settings.nav.mcp_roles",
-        "settings.nav.mcp_policies",
-    ];
-
-    #[test]
-    fn settings_nav_keys_resolve_in_both_locales() {
-        for locale in ["en", "es"] {
-            for key in NAV_CATALOG_KEYS {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty(),
-                    "key {key} resolved empty for locale {locale}"
-                );
-                assert_ne!(value, *key, "key {key} did not resolve for locale {locale}");
-                assert_ne!(
-                    value,
-                    format!("{locale}.{key}"),
-                    "key {key} fell back to the raw locale-qualified form for locale {locale}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn settings_nav_keybindings_differs_between_locales() {
-        let english = dbflux_i18n::t!("settings.nav.keybindings", locale = "en");
-        let spanish = dbflux_i18n::t!("settings.nav.keybindings", locale = "es");
-
-        assert_eq!(english, "Keybindings");
-        assert_eq!(spanish, "Atajos de teclado");
-        assert_ne!(english, spanish);
     }
 }

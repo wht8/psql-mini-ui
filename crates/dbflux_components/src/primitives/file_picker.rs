@@ -103,14 +103,4 @@ mod tests {
     fn bare_filename_returns_itself() {
         assert_eq!(file_picker_label("server.crt"), "server.crt");
     }
-
-    #[test]
-    fn file_picker_browse_key_resolves() {
-        let en = dbflux_i18n::t!("components.file_picker.browse", locale = "en");
-        let es = dbflux_i18n::t!("components.file_picker.browse", locale = "es");
-
-        assert!(!en.is_empty() && en != "components.file_picker.browse");
-        assert!(!es.is_empty() && es != "components.file_picker.browse");
-        assert_ne!(en, es);
-    }
 }

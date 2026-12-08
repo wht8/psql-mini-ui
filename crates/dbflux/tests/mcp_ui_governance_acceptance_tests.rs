@@ -48,13 +48,15 @@ fn ui_contains_trusted_client_and_connection_policy_controls() {
         read_workspace_file("../dbflux_ui_windows/src/connection_manager/form.rs");
     let connection_tabs =
         read_workspace_file("../dbflux_ui_windows/src/connection_manager/render_tabs.rs");
+    let window_labels = read_workspace_file("../dbflux_ui_windows/src/labels.rs");
 
     assert!(mcp_settings.contains("mcp-client-save"));
     assert!(mcp_settings.contains("mcp-client-toggle-active"));
 
     assert!(connection_form.contains("save_mcp_connection_policy_assignment"));
     assert!(connection_form.contains("ConnectionPolicyUpdated"));
-    assert!(connection_tabs.contains("connection_manager.mcp_effective_tools"));
+    assert!(connection_tabs.contains("mcp_effective_tools_line"));
+    assert!(window_labels.contains("connection_manager.mcp_effective_tools"));
     assert!(connection_tabs.contains("connection_manager.enable_mcp"));
 
     let english_catalog = read_workspace_file("../dbflux_i18n/locales/en.yml");

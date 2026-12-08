@@ -156,11 +156,6 @@ impl FieldCatalog {
         self.fields.is_empty()
     }
 
-    #[cfg(test)]
-    pub(crate) fn fields(&self) -> &[CatalogField] {
-        &self.fields
-    }
-
     pub(crate) fn field(&self, path: &str) -> Option<&CatalogField> {
         self.fields.iter().find(|field| field.path == path)
     }

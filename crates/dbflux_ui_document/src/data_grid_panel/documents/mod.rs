@@ -2584,7 +2584,7 @@ mod panel_tests {
         }
 
         fn kind(&self) -> dbflux_core::DbKind {
-            dbflux_core::DbKind::MongoDB
+            dbflux_core::DbKind::Postgres
         }
 
         fn schema_loading_strategy(&self) -> dbflux_core::SchemaLoadingStrategy {

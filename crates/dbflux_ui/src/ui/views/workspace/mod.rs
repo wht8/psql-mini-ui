@@ -343,13 +343,6 @@ pub(super) struct PendingOpenRoutine {
     pub body: String,
 }
 
-#[cfg(feature = "telemetry")]
-#[derive(Default)]
-struct TelemetryWake {
-    pending: std::cell::Cell<bool>,
-    waker: std::cell::RefCell<Option<std::task::Waker>>,
-}
-
 pub struct Workspace {
     app_state: Entity<AppStateEntity>,
     sidebar: Entity<Sidebar>,
@@ -362,8 +355,6 @@ pub struct Workspace {
     login_modal: Entity<LoginModal>,
     sso_wizard: Entity<SsoWizard>,
     shutdown_overlay: Entity<ShutdownOverlay>,
-    whats_new_dialog: Entity<crate::ui::overlays::updates::WhatsNewDialog>,
-    welcome_dialog: Entity<crate::ui::overlays::updates::WelcomeDialog>,
 
     tab_manager: Entity<TabManager>,
     tab_bar: Entity<TabBar>,
@@ -456,10 +447,6 @@ pub struct Workspace {
     approval_poll_read: Option<Task<()>>,
     #[cfg(feature = "mcp")]
     approval_poll_in_flight: bool,
-    #[cfg(feature = "telemetry")]
-    _telemetry_task: Option<Task<()>>,
-    #[cfg(feature = "telemetry")]
-    telemetry_wake: std::rc::Rc<TelemetryWake>,
 
     /// Pending login modal open request from a settings window auth-profile
     /// login flow. Consumed in render() to call `login_modal.open_manual`.
@@ -595,34 +582,9 @@ impl Workspace {
         let login_modal = cx.new(|cx| LoginModal::new(window, cx));
         let sso_wizard = cx.new(|cx| SsoWizard::new(app_state.clone(), window, cx));
         let shutdown_overlay = cx.new(|cx| ShutdownOverlay::new(app_state.clone(), window, cx));
-        let whats_new_dialog =
-            cx.new(|cx| crate::ui::overlays::updates::WhatsNewDialog::new(app_state.clone(), cx));
-        let welcome_dialog =
-            cx.new(|cx| crate::ui::overlays::updates::WelcomeDialog::new(app_state.clone(), cx));
 
         let key_hints = cx.new(|cx| KeyHints::new(window, cx));
         let key_hints_subscription = cx.observe(&key_hints, |_, _, cx| cx.notify());
-
-        #[cfg(feature = "telemetry")]
-        cx.subscribe(
-            &welcome_dialog,
-            |this,
-             _,
-             _: &crate::ui::overlays::updates::welcome::TelemetryDisclosureDismissed,
-             cx| {
-                this.dismiss_telemetry_disclosure(cx);
-            },
-        )
-        .detach();
-
-        // Saved Settings preferences (or any app-state change) wake the
-        // retained telemetry worker so a due delivery is prepared at once;
-        // no new worker or emitter is created.
-        #[cfg(feature = "telemetry")]
-        cx.subscribe(&app_state, |this, _, _: &AppStateChanged, _| {
-            this.telemetry_wake.wake();
-        })
-        .detach();
 
         let modal_delete_connection =
             cx.new(crate::ui::overlays::modals::ModalDeleteConnection::new);
@@ -873,14 +835,6 @@ impl Workspace {
             window,
             |this, _, event: &OpenAuditRequested, window, cx| {
                 this.open_audit_viewer_with_correlation(event.0, window, cx);
-            },
-        )
-        .detach();
-
-        cx.subscribe(
-            &app_state,
-            |this, _, _: &dbflux_ui_base::updates::UpdateDialogRequested, cx| {
-                this.open_requested_update_dialog(cx);
             },
         )
         .detach();
@@ -1454,27 +1408,10 @@ impl Workspace {
                     );
                 }
                 SidebarEvent::OpenDashboard { dashboard_id } => {
-                    #[cfg(feature = "telemetry")]
-                    let usage_ticket = this.capture_dashboard_usage_ticket(cx);
-                    this.open_dashboard(
-                        *dashboard_id,
-                        #[cfg(feature = "telemetry")]
-                        usage_ticket,
-                        window,
-                        cx,
-                    );
+                    this.open_dashboard(*dashboard_id, window, cx);
                 }
                 SidebarEvent::OpenRemoteDashboard { profile_id, name } => {
-                    #[cfg(feature = "telemetry")]
-                    let usage_ticket = this.capture_dashboard_usage_ticket(cx);
-                    this.open_remote_dashboard(
-                        *profile_id,
-                        name.clone(),
-                        #[cfg(feature = "telemetry")]
-                        usage_ticket,
-                        window,
-                        cx,
-                    );
+                    this.open_remote_dashboard(*profile_id, name.clone(), window, cx);
                 }
                 SidebarEvent::OpenSavedChart { chart_id } => {
                     this.open_saved_chart(*chart_id, window, cx);
@@ -1899,8 +1836,6 @@ impl Workspace {
             login_modal,
             sso_wizard,
             shutdown_overlay,
-            whats_new_dialog,
-            welcome_dialog,
             tab_manager,
             tab_bar,
             workspace_inspector,
@@ -1949,10 +1884,6 @@ impl Workspace {
             approval_poll_read: None,
             #[cfg(feature = "mcp")]
             approval_poll_in_flight: false,
-            #[cfg(feature = "telemetry")]
-            _telemetry_task: None,
-            #[cfg(feature = "telemetry")]
-            telemetry_wake: std::rc::Rc::new(TelemetryWake::default()),
             pending_login_modal_open: None,
             pending_metric_panels: Default::default(),
         };

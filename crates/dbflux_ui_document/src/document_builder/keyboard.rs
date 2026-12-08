@@ -175,21 +175,6 @@ impl DocumentBuilderPanel {
         self.rail.menu_is_open()
     }
 
-    /// Id of the row the keyboard cursor is on, once a key moved it.
-    #[cfg(test)]
-    pub(crate) fn rail_cursor_for_test(&self) -> Option<String> {
-        self.rail.cursor_row().map(|row| row.to_string())
-    }
-
-    /// Ids of the rail's rows, in order.
-    #[cfg(test)]
-    pub(crate) fn rail_rows_for_test(&self, cx: &App) -> Vec<String> {
-        self.rail_rows(cx)
-            .into_iter()
-            .map(|row| row.id.to_string())
-            .collect()
-    }
-
     fn group_rows(&self, group: &GroupDraft, is_root: bool, rows: &mut Vec<RailRow<Self>>) {
         let id = group.id;
         let next = flipped(group.combinator);

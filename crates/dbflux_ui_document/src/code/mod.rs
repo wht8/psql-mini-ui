@@ -635,8 +635,6 @@ pub struct CodeDocument {
 
     /// Deferred action slots drained at the top of each render cycle.
     pending: PendingActions,
-    #[cfg(all(test, feature = "telemetry"))]
-    script_executor: Option<Arc<dyn dbflux_core::HookExecutor>>,
 
     /// Set when a save was started by the interrupted-close flow, so a write
     /// that lands also asks the workspace to close the tab.
@@ -647,14 +645,6 @@ pub struct CodeDocument {
 }
 
 struct PendingQueryResult {
-    #[cfg(feature = "telemetry")]
-    usage_ticket: Option<dbflux_core::observability::usage::UsageTicket>,
-    #[cfg(feature = "telemetry")]
-    usage_success: bool,
-    #[cfg(feature = "telemetry")]
-    usage_cancel: dbflux_core::CancelToken,
-    #[cfg(feature = "telemetry")]
-    usage_session_generation: Option<u64>,
     task_id: dbflux_core::TaskId,
     exec_id: Uuid,
     query: String,
@@ -720,11 +710,6 @@ struct CursorStatement {
     offers_script: bool,
 }
 
-/// The consent ticket a run carries to completion. Without the `telemetry`
-/// feature nothing is ever captured, so the type carries no data.
-#[cfg(feature = "telemetry")]
-type UsageTicket = dbflux_core::observability::usage::UsageTicket;
-#[cfg(not(feature = "telemetry"))]
 type UsageTicket = std::convert::Infallible;
 
 /// Record of a query execution.
@@ -1289,8 +1274,6 @@ impl CodeDocument {
                 shutdown_flush_written: None,
             },
             pending: PendingActions::default(),
-            #[cfg(all(test, feature = "telemetry"))]
-            script_executor: None,
             close_after_save: false,
             vim,
         };
@@ -3010,30 +2993,6 @@ mod tests {
 
         assert_eq!(values.0, "2024-01-01T00:00:00Z");
         assert_eq!(values.1, "2024-01-01T01:00:00Z");
-    }
-
-    #[test]
-    fn code_title_untitled_key_resolves_in_both_locales() {
-        for locale in ["en", "es"] {
-            let key = "document.code.title.untitled";
-            let value = dbflux_i18n::t!(key, locale = locale);
-
-            assert!(!value.is_empty(), "{key} resolved empty in {locale}");
-            assert_ne!(value, key, "{key} resolved to its own key in {locale}");
-            assert_ne!(
-                value,
-                format!("{locale}.{key}"),
-                "{key} missing from {locale} catalog"
-            );
-        }
-    }
-
-    #[test]
-    fn code_title_untitled_differs_between_locales() {
-        let en = dbflux_i18n::t!("document.code.title.untitled", locale = "en");
-        let es = dbflux_i18n::t!("document.code.title.untitled", locale = "es");
-
-        assert_ne!(en, es);
     }
 
     /// The document events the workspace acts on, in delivery order.

@@ -86,36 +86,4 @@ mod tests {
             dbflux_i18n::t!("document.shared.refresh.custom")
         );
     }
-
-    #[test]
-    fn refresh_policy_keys_resolve_in_every_locale() {
-        for key in [
-            "document.shared.refresh.off",
-            "document.shared.refresh.custom",
-        ] {
-            for locale in ["en", "es", "ko", "zh_Hans"] {
-                let value = dbflux_i18n::t!(key, locale = locale);
-
-                assert!(
-                    !value.is_empty() && value != format!("{locale}.{key}"),
-                    "{key} missing in {locale}"
-                );
-            }
-        }
-
-        assert_ne!(
-            dbflux_i18n::t!("document.shared.refresh.off", locale = "en"),
-            dbflux_i18n::t!("document.shared.refresh.off", locale = "es")
-        );
-    }
-
-    #[test]
-    fn refresh_split_button_label_key_resolves() {
-        let en = dbflux_i18n::t!("composites.refresh_split_button.label", locale = "en");
-        let es = dbflux_i18n::t!("composites.refresh_split_button.label", locale = "es");
-
-        assert!(!en.is_empty() && en != "composites.refresh_split_button.label");
-        assert!(!es.is_empty() && es != "composites.refresh_split_button.label");
-        assert_ne!(en, es);
-    }
 }

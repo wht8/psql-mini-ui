@@ -262,35 +262,6 @@ async fn cancel_of_read_on_shared_root_does_not_call_cancel_active() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn cancel_during_a_read_without_driver_support_reports_not_supported() {
-    let (driver, connection) = fake_connection(DbKind::Redis);
-    assert!(!connection.supports(DriverCapabilities::QUERY_CANCELLATION));
-    let execution = ToolExecution::new(CancellationToken::new());
-    let (call, work) = blocking_call();
-
-    let running = tokio::spawn(execution.clone().scope(run_driver_work(
-        owned(connection),
-        DriverWork::Cancellable,
-        work,
-    )));
-    wait_started(&call).await;
-
-    execution.cancel();
-    wait_for(|| execution.cancel_outcome().is_some()).await;
-    assert!(!running.is_finished(), "the read keeps running");
-    call.release.send(()).expect("release the call");
-
-    let result = running.await.expect("tool task should join");
-    assert_eq!(result, Ok(Ok("rows")));
-    assert!(matches!(
-        execution.cancel_outcome(),
-        Some(CancelOutcome::NotSupported { reason })
-            if reason.contains("cannot cancel a running statement")
-    ));
-    assert_eq!(driver.stats().cancel_active_calls, 0);
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancel_after_read_refuses_later_mutation() {
     let execution = ToolExecution::new(CancellationToken::new());
     let (call, read_work) = blocking_call();

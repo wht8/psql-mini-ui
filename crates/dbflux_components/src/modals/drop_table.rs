@@ -689,39 +689,6 @@ mod tests {
     }
 
     #[test]
-    fn drop_table_keys_resolve_in_both_locales() {
-        let keys = [
-            "modals.drop_table.title",
-            "modals.drop_table.confirm",
-            "modals.drop_table.cancel",
-            "modals.drop_table.confirm_placeholder",
-            "modals.drop_table.confirm_prompt",
-            "modals.drop_table.cascade_warning",
-            "modals.drop_table.dependents_heading",
-            "modals.drop_table.delete_warning",
-            "modals.drop_table.delete_warning_table_only",
-            "modals.drop_table.relation_kind.view",
-            "modals.drop_table.relation_kind.materialized_view",
-            "modals.drop_table.relation_kind.foreign_key",
-            "modals.drop_table.relation_kind.trigger",
-        ];
-
-        for key in keys {
-            let en = dbflux_i18n::t!(key, locale = "en");
-            let es = dbflux_i18n::t!(key, locale = "es");
-            assert!(!en.is_empty() && en != key, "en missing for {key}");
-            assert!(!es.is_empty() && es != key, "es missing for {key}");
-        }
-    }
-
-    #[test]
-    fn drop_table_title_diverges_between_locales() {
-        let en = dbflux_i18n::t!("modals.drop_table.title", locale = "en");
-        let es = dbflux_i18n::t!("modals.drop_table.title", locale = "es");
-        assert_ne!(en, es);
-    }
-
-    #[test]
     fn relation_kind_label_covers_every_kind() {
         assert_eq!(relation_kind_label(&RelationKind::View), "View");
         assert_eq!(
@@ -730,15 +697,6 @@ mod tests {
         );
         assert_eq!(relation_kind_label(&RelationKind::ForeignKeyChild), "FK");
         assert_eq!(relation_kind_label(&RelationKind::Trigger), "Trigger");
-    }
-
-    #[test]
-    fn relation_kind_label_view_diverges_between_locales() {
-        let en = dbflux_i18n::t!("modals.drop_table.relation_kind.view", locale = "en");
-        let es = dbflux_i18n::t!("modals.drop_table.relation_kind.view", locale = "es");
-        assert_eq!(en, "View");
-        assert_eq!(es, "Vista");
-        assert_ne!(en, es);
     }
 
     #[test]

@@ -306,61 +306,9 @@ impl SecretView {
         }
     }
 
-    /// Lets a pane edit in place, which only the view-level tests do.
-    #[cfg(test)]
-    pub(crate) fn set_edit_in_place(&mut self, in_place: bool) {
-        self.edit_in_tab = !in_place;
-    }
-
     /// Whether the view is hosted as a secret's tab.
     pub(crate) fn in_tab(&self) -> bool {
         self.host == ViewHost::Tab
-    }
-
-    /// The menu entries of `name`, as names, for the tests.
-    #[cfg(test)]
-    pub(crate) fn menu_actions_for_test(&self, name: &str) -> Vec<String> {
-        self.secret_menu_items(name)
-            .iter()
-            .map(|item| format!("{:?}", item.action))
-            .collect()
-    }
-
-    /// Lands a scheduled delete of `name` the way the delete dialog does,
-    /// after the test sent it to the store itself.
-    #[cfg(test)]
-    pub(crate) fn land_scheduled_delete_for_test(
-        &mut self,
-        name: &str,
-        deletion: dbflux_core::SecretDeletion,
-        cx: &mut Context<Self>,
-    ) {
-        self.land_delete(
-            name,
-            actions::DeleteKind::Scheduled { window_days: 7 },
-            actions::Landing::Done(deletion),
-            cx,
-        );
-    }
-
-    /// Puts the details in the loading state with nothing known of the
-    /// secret, as a new tab is before its describe lands.
-    #[cfg(test)]
-    pub(crate) fn load_details_for_test(&mut self, cx: &mut Context<Self>) {
-        self.details = DetailsState::Loading;
-        self.summary_cache = None;
-        self.listing_row = None;
-        cx.notify();
-    }
-
-    /// Puts the details in the failed state with nothing known of the secret,
-    /// as a describe that never succeeded leaves a new tab.
-    #[cfg(test)]
-    pub(crate) fn fail_details_for_test(&mut self, error: &str, cx: &mut Context<Self>) {
-        self.details = DetailsState::Failed(error.to_string());
-        self.summary_cache = None;
-        self.listing_row = None;
-        cx.notify();
     }
 
     /// Names the host the view's announcements belong to, so the host does not
@@ -402,13 +350,6 @@ impl SecretView {
     ) {
         let scope = self.change_scope(self.scope_region(cx), cx);
         scope.publish(name, kind, cx);
-    }
-
-    /// The generation a write started now would carry, for the tests that
-    /// land a write by hand.
-    #[cfg(test)]
-    pub(crate) fn write_generation_for_test(&self) -> u64 {
-        self.value_write_generation
     }
 
     /// Whether the profile had a live connection at the last state change.
@@ -537,26 +478,10 @@ impl SecretView {
         &self.details
     }
 
-    #[cfg(test)]
-    pub(crate) fn versions(&self) -> &VersionsState {
-        &self.versions
-    }
-
     /// The version the value section shows, owned, `None` for the current
     /// value.
     pub(crate) fn shown_version(&self) -> Option<String> {
         self.value_version.clone()
-    }
-
-    /// The version the value section shows, `None` for the current value.
-    #[cfg(test)]
-    pub(crate) fn value_version(&self) -> Option<&str> {
-        self.value_version.as_deref()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn value(&self) -> &ValueState {
-        &self.value
     }
 
     /// The name of the secret the view shows.
