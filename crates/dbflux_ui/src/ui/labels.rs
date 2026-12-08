@@ -486,6 +486,7 @@ pub(crate) fn select_dump_analyzer(
 }
 
 /// Formats the "MCP governance state persisted" toast.
+#[cfg(feature = "mcp")]
 pub(crate) fn audit_mcp_governance_persisted_message() -> String {
     dbflux_i18n::t!("audit.toast.mcp_governance_persisted")
 }
@@ -496,6 +497,7 @@ pub(crate) fn audit_open_viewer_failed_message(error: impl std::fmt::Display) ->
 }
 
 /// Formats the error shown when persisting MCP governance state fails.
+#[cfg(feature = "mcp")]
 pub(crate) fn audit_persist_mcp_governance_failed_message(error: impl std::fmt::Display) -> String {
     dbflux_i18n::t!("audit.error.persist_mcp_governance_failed", error = error)
 }
@@ -592,8 +594,7 @@ pub(crate) fn unsaved_changes_cannot_save_message(count: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        NoActiveConnectionKind, TaskHeadline, audit_mcp_governance_persisted_message,
-        audit_open_viewer_failed_message, audit_persist_mcp_governance_failed_message,
+        NoActiveConnectionKind, TaskHeadline, audit_open_viewer_failed_message,
         charts_instance_overview_create_editable_failed_message,
         charts_instance_overview_created_editable_message, charts_instance_overview_editable_name,
         charts_instance_overview_no_dashboard_message, connections_disconnecting_message,
@@ -722,16 +723,23 @@ mod tests {
         assert!(message.contains("permission denied"));
     }
 
+    #[cfg(feature = "mcp")]
     #[test]
     fn audit_toast_messages_resolve() {
-        assert!(!audit_mcp_governance_persisted_message().is_empty());
+        assert!(!super::audit_mcp_governance_persisted_message().is_empty());
     }
 
     #[test]
     fn audit_error_messages_embed_error() {
         assert!(audit_open_viewer_failed_message("disk full").contains("disk full"));
+    }
+
+    #[cfg(feature = "mcp")]
+    #[test]
+    fn audit_persist_error_message_embeds_error() {
         assert!(
-            audit_persist_mcp_governance_failed_message("write failed").contains("write failed")
+            super::audit_persist_mcp_governance_failed_message("write failed")
+                .contains("write failed")
         );
     }
 

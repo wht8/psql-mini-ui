@@ -445,7 +445,7 @@ mod pending_cell_input_close_tests {
     }
 }
 
-/// Shared with the Parquet entry-point tests, which open files and objects
+/// Shared with the other entry-point tests, which open files and objects
 /// through the same workspace.
 #[cfg(test)]
 pub(super) mod tests {
@@ -625,28 +625,10 @@ pub(super) mod tests {
             })
         }
 
-        /// Makes `head_object` report `size` bytes for every object.
-        pub(in crate::ui::views::workspace::actions) fn report_size(&self, size: u64) {
-            *self.reported_size.lock().expect("the reported size") = Some(size);
-        }
-
-        /// How many times the store sent a whole object.
-        pub(in crate::ui::views::workspace::actions) fn full_reads(&self) -> usize {
-            self.full_reads.load(std::sync::atomic::Ordering::SeqCst)
-        }
-
         /// How many times the buckets were listed.
         pub(in crate::ui::views::workspace::actions) fn bucket_listings(&self) -> usize {
             self.bucket_listings
                 .load(std::sync::atomic::Ordering::SeqCst)
-        }
-
-        /// Replaces the object `key`, as another writer would.
-        pub(in crate::ui::views::workspace::actions) fn replace(&self, key: &str, bytes: &[u8]) {
-            self.objects
-                .lock()
-                .expect("the object map")
-                .insert(key.to_string(), bytes.to_vec());
         }
 
         #[allow(clippy::result_large_err)]

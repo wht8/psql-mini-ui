@@ -1470,7 +1470,7 @@ impl CodeDocument {
         origin: ExecutionOrigin,
         cx: &mut Context<Self>,
     ) -> Option<super::UsageTicket> {
-        None 
+        None
     }
 
     /// Turns auto-refresh off and tells the user why: the query cannot run
@@ -2775,11 +2775,11 @@ impl CodeDocument {
                         metadata_extra: None,
                         additional_results: Vec::new(),
                     });
-                    query_result 
+                    query_result
                 }
                 Err(error) => {
                     let query_result = Err(DbError::query_failed(error));
-                    query_result 
+                    query_result
                 }
             }
         });

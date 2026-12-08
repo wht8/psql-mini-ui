@@ -55,6 +55,7 @@ const SHELL: SurfaceRegistry = SurfaceRegistry {
             "rail-dashboards",
             KeyboardPath::Command(Command::ShowDashboardsView),
         ),
+        #[cfg(feature = "mcp")]
         (
             "rail-approvals",
             KeyboardPath::Command(Command::OpenMcpApprovals),
@@ -77,6 +78,7 @@ const SHELL: SurfaceRegistry = SurfaceRegistry {
             "error-badge",
             KeyboardPath::Command(Command::OpenLastErrorInAudit),
         ),
+        #[cfg(feature = "mcp")]
         (
             "status-bar-approvals",
             KeyboardPath::Command(Command::OpenMcpApprovals),

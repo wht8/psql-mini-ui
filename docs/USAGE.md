@@ -29,8 +29,6 @@ launch to your first query; otherwise pick the page for what you are doing.
   documents.
 - [CSV and TSV Files](CSV_FILES.md) — opening, editing, and saving delimited
   files as a table or as text.
-- [Parquet Files](PARQUET_FILES.md) — reading Parquet files as a read-only,
-  paged table and inspecting their columns.
 - [Spreadsheet Files](SPREADSHEET_FILES.md) — opening xlsx, xlsm, xls and
   ods workbooks sheet by sheet, editing cells of xlsx, xlsm and ods files and
   saving them in place, and saving a read-only xls file as a new xlsx file.

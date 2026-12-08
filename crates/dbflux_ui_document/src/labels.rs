@@ -3307,88 +3307,6 @@ pub(crate) fn file_read_failed_cause(cause: &dyn std::fmt::Display) -> String {
     dbflux_i18n::t!("document.file.error.storage.read", cause = cause)
 }
 
-/// Notice shown while a Parquet file is opened.
-pub(crate) fn parquet_loading_label(file_name: &str) -> String {
-    dbflux_i18n::t!("document.parquet.loading", name = file_name)
-}
-
-/// Summary of the error reported when a Parquet file cannot be opened.
-pub(crate) fn parquet_open_failed_message(file_name: &str) -> String {
-    dbflux_i18n::t!("document.parquet.error.open_failed", name = file_name)
-}
-
-/// Summary of the error reported when a further window of a Parquet file
-/// cannot be read.
-pub(crate) fn parquet_load_more_failed_message(file_name: &str) -> String {
-    dbflux_i18n::t!("document.parquet.error.load_more_failed", name = file_name)
-}
-
-/// Title of the notice shown for a Parquet file without rows.
-pub(crate) fn parquet_empty_title(file_name: &str) -> String {
-    dbflux_i18n::t!("document.parquet.empty.title", name = file_name)
-}
-
-/// The rows of a Parquet file loaded so far against its total.
-pub(crate) fn parquet_row_count_status(loaded: u64, total: u64) -> String {
-    if loaded >= total {
-        if total == 1 {
-            dbflux_i18n::t!("document.parquet.status.rows.all.one", count = total)
-        } else {
-            dbflux_i18n::t!("document.parquet.status.rows.all.many", count = total)
-        }
-    } else {
-        dbflux_i18n::t!(
-            "document.parquet.status.rows.of_total",
-            loaded = loaded,
-            total = total
-        )
-    }
-}
-
-/// The summary of a Parquet file in its header: its columns, its rows, its
-/// size on disk, which the footer may not know, and for an object whether
-/// it is read by range or from a copy downloaded whole.
-pub(crate) fn parquet_summary(
-    columns: usize,
-    rows: u64,
-    compressed_bytes: Option<u64>,
-    reads: Option<crate::file_source::ObjectReads>,
-) -> String {
-    let columns = if columns == 1 {
-        dbflux_i18n::t!("document.parquet.summary.columns.one", count = columns)
-    } else {
-        dbflux_i18n::t!("document.parquet.summary.columns.many", count = columns)
-    };
-
-    let rows = if rows == 1 {
-        dbflux_i18n::t!("document.parquet.summary.rows.one", count = rows)
-    } else {
-        dbflux_i18n::t!("document.parquet.summary.rows.many", count = rows)
-    };
-
-    let size = dbflux_components::components::column_facts::format_optional_bytes(compressed_bytes);
-
-    match reads {
-        Some(reads) => format!(
-            "{columns} · {rows} · {size} · {}",
-            parquet_object_reads_label(reads)
-        ),
-        None => format!("{columns} · {rows} · {size}"),
-    }
-}
-
-/// How the bytes of a Parquet object are read, for its summary.
-pub(crate) fn parquet_object_reads_label(reads: crate::file_source::ObjectReads) -> String {
-    match reads {
-        crate::file_source::ObjectReads::ByRange => {
-            dbflux_i18n::t!("document.parquet.summary.read_by_range")
-        }
-        crate::file_source::ObjectReads::Downloaded => {
-            dbflux_i18n::t!("document.parquet.summary.downloaded_whole")
-        }
-    }
-}
-
 /// What the prompt before a whole download of a Parquet object asks: the
 /// object's name and size, and that all of it is downloaded once.
 pub(crate) fn parquet_download_body(file_name: &str, size_bytes: u64) -> String {
@@ -3397,101 +3315,6 @@ pub(crate) fn parquet_download_body(file_name: &str, size_bytes: u64) -> String 
         name = file_name,
         size = dbflux_components::components::column_facts::format_bytes(size_bytes)
     )
-}
-
-/// What the prompt asks when a reload found a downloaded Parquet object
-/// changed: its new size, and that all of it is downloaded again.
-pub(crate) fn parquet_download_changed_body(file_name: &str, size_bytes: u64) -> String {
-    dbflux_i18n::t!(
-        "document.parquet.download.body_changed",
-        name = file_name,
-        size = dbflux_components::components::column_facts::format_bytes(size_bytes)
-    )
-}
-
-/// The notice of a reload that found a downloaded Parquet object unchanged.
-pub(crate) fn parquet_download_unchanged(file_name: &str) -> String {
-    dbflux_i18n::t!("document.parquet.download.unchanged", name = file_name)
-}
-
-/// The summary of the error shown when the chosen columns of a Parquet file
-/// could not be read.
-pub(crate) fn parquet_projection_failed_message(file_name: &str) -> String {
-    dbflux_i18n::t!("document.parquet.error.projection_failed", name = file_name)
-}
-
-/// The columns of a Parquet file shown against all of its columns.
-pub(crate) fn parquet_column_count_status(shown: usize, total: usize) -> String {
-    dbflux_i18n::t!(
-        "document.parquet.status.columns",
-        shown = shown,
-        total = total
-    )
-}
-
-/// What the user is told about a failure of the Parquet reader.
-///
-/// Every failure has its own translated message, naming the codec, the
-/// column and the sizes involved. A file that is not Parquet or does not
-/// decode is followed, on its own line, by the reader's own text.
-pub(crate) fn parquet_error_cause(error: &dbflux_parquet::ParquetError) -> String {
-    use dbflux_components::components::column_facts::format_bytes;
-    use dbflux_parquet::ParquetError;
-
-    match error {
-        ParquetError::Source(source) => file_read_failed_cause(source),
-
-        ParquetError::ShortRead { .. } => {
-            dbflux_i18n::t!("document.parquet.error.short_read")
-        }
-
-        ParquetError::NotParquet { reason } => with_technical_detail(
-            dbflux_i18n::t!("document.parquet.error.not_parquet"),
-            reason,
-        ),
-
-        ParquetError::FooterTooLarge { length, limit } => dbflux_i18n::t!(
-            "document.parquet.error.footer_too_large",
-            size = format_bytes(*length),
-            limit = format_bytes(*limit)
-        ),
-
-        ParquetError::UnsupportedCodec { codec, column } => dbflux_i18n::t!(
-            "document.parquet.error.unsupported_codec",
-            column = column,
-            codec = codec
-        ),
-
-        ParquetError::Encrypted => dbflux_i18n::t!("document.parquet.error.encrypted"),
-
-        ParquetError::Malformed { message } => {
-            with_technical_detail(dbflux_i18n::t!("document.parquet.error.malformed"), message)
-        }
-
-        ParquetError::UnindexedChunkTooLarge {
-            column,
-            size,
-            limit,
-        } => dbflux_i18n::t!(
-            "document.parquet.error.unindexed_chunk_too_large",
-            column = column,
-            size = format_bytes(*size),
-            limit = format_bytes(*limit)
-        ),
-
-        ParquetError::NoColumnsSelected => {
-            dbflux_i18n::t!("document.parquet.error.no_columns_selected")
-        }
-
-        ParquetError::ColumnOutOfRange {
-            index,
-            column_count,
-        } => dbflux_i18n::t!(
-            "document.parquet.error.column_out_of_range",
-            index = index,
-            count = column_count
-        ),
-    }
 }
 
 /// Notice shown while a spreadsheet is opened.
@@ -5963,85 +5786,16 @@ mod tests {
         ]);
     }
 
-    /// Every key of the Parquet document is translated in each shipped
-    /// catalog.
+    /// The whole-download prompt the spreadsheet document shares is
+    /// translated in each shipped catalog.
     #[test]
-    fn parquet_keys_resolve_in_every_locale() {
+    fn object_download_prompt_keys_resolve_in_every_locale() {
         assert_translated_in_every_locale(&[
-            "document.parquet.loading",
-            "document.parquet.empty.title",
-            "document.parquet.empty.description",
-            "document.parquet.action.reload",
-            "document.parquet.footer.load_more",
-            "document.parquet.footer.loading_more",
-            "document.parquet.footer.source_changed",
-            "document.parquet.header.nulls",
-            "document.parquet.status.rows.all.one",
-            "document.parquet.status.rows.all.many",
-            "document.parquet.status.rows.of_total",
-            "document.parquet.status.columns",
-            "document.parquet.view.data",
-            "document.parquet.view.columns",
-            "document.parquet.summary.columns.one",
-            "document.parquet.summary.columns.many",
-            "document.parquet.summary.rows.one",
-            "document.parquet.summary.rows.many",
-            "document.parquet.error.projection_failed",
-            "document.parquet.error.open_failed",
-            "document.parquet.error.load_more_failed",
-            "document.parquet.error.source_changed",
-            "document.parquet.summary.read_by_range",
-            "document.parquet.summary.downloaded_whole",
             "document.parquet.download.title",
             "document.parquet.download.body",
-            "document.parquet.download.body_changed",
             "document.parquet.download.confirm",
             "document.parquet.download.cancel",
-            "document.parquet.download.unchanged",
-            "document.parquet.error.short_read",
-            "document.parquet.error.not_parquet",
-            "document.parquet.error.footer_too_large",
-            "document.parquet.error.unsupported_codec",
-            "document.parquet.error.encrypted",
-            "document.parquet.error.malformed",
-            "document.parquet.error.unindexed_chunk_too_large",
-            "document.parquet.error.no_columns_selected",
-            "document.parquet.error.column_out_of_range",
-            "scripts.dialog.filter.parquet",
         ]);
-    }
-
-    #[test]
-    fn parquet_error_causes_name_the_codec_and_the_column() {
-        use dbflux_parquet::ParquetError;
-
-        let codec = super::parquet_error_cause(&ParquetError::UnsupportedCodec {
-            codec: "BROTLI".to_string(),
-            column: "payload".to_string(),
-        });
-        assert!(codec.contains("BROTLI"), "{codec}");
-        assert!(codec.contains("payload"), "{codec}");
-
-        let unindexed = super::parquet_error_cause(&ParquetError::UnindexedChunkTooLarge {
-            column: "events".to_string(),
-            size: 100 * 1024 * 1024,
-            limit: 64 * 1024 * 1024,
-        });
-        assert!(unindexed.contains("events"), "{unindexed}");
-        assert!(unindexed.contains("100 MiB"), "{unindexed}");
-        assert!(unindexed.contains("64 MiB"), "{unindexed}");
-    }
-
-    #[test]
-    fn parquet_row_count_status_shows_the_total() {
-        use super::parquet_row_count_status;
-
-        assert_eq!(parquet_row_count_status(1, 1), "1 row");
-        assert_eq!(parquet_row_count_status(1200, 1200), "1200 rows");
-        assert_eq!(
-            parquet_row_count_status(500, 1200),
-            "500 of 1200 rows loaded"
-        );
     }
 
     /// Every key of the delimited document's reader, writer and page errors

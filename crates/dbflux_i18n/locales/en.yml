@@ -2576,58 +2576,11 @@ document:
         cell: "Cell %{cell} of sheet %{sheet} cannot be written to an .xlsx file."
         write: "Writing the .xlsx file failed."
   parquet:
-    loading: "Loading %{name}…"
-    empty:
-      title: "%{name} has no rows"
-      description: "The file holds a schema but no rows to show."
-    action:
-      reload: "Reload from file"
-    footer:
-      load_more: "Load more"
-      loading_more: "Loading…"
-      source_changed: "The file changed since it was opened. Reload it to see its new content."
-    header:
-      nulls: "%{percent} null"
-    status:
-      rows:
-        all:
-          one: "%{count} row"
-          many: "%{count} rows"
-        of_total: "%{loaded} of %{total} rows loaded"
-      columns: "%{shown} of %{total} columns shown"
-    view:
-      data: "Data"
-      columns: "Columns"
-    summary:
-      columns:
-        one: "%{count} column"
-        many: "%{count} columns"
-      rows:
-        one: "%{count} row"
-        many: "%{count} rows"
-      read_by_range: "read by range"
-      downloaded_whole: "downloaded whole"
     download:
       title: "Download the whole object?"
       body: "%{name} is %{size}. This storage service cannot read part of an object, so DBFlux downloads all of it once and reads its rows from that copy."
-      body_changed: "%{name} changed since it was downloaded and is now %{size}. This storage service cannot read part of an object, so reloading downloads all of it again and replaces the rows shown."
       confirm: "Download"
       cancel: "Cancel"
-      unchanged: "%{name} has not changed since it was downloaded."
-    error:
-      open_failed: "Could not open %{name}"
-      load_more_failed: "Could not load more of %{name}"
-      projection_failed: "Could not read the chosen columns of %{name}"
-      source_changed: "The file changed since it was opened, so no more rows were read. Reload it to see its new content."
-      short_read: "The file returned fewer bytes than requested. It may have changed while it was being read."
-      not_parquet: "The file is not in Parquet format."
-      footer_too_large: "The Parquet footer is %{size}, more than the %{limit} DBFlux reads."
-      unsupported_codec: "Column %{column} is compressed with %{codec}, which DBFlux cannot read."
-      encrypted: "The Parquet file is encrypted, which DBFlux cannot read."
-      malformed: "The file is not valid Parquet."
-      unindexed_chunk_too_large: "Column %{column} has no page index, so showing any of its rows means reading its whole %{size} chunk, more than the %{limit} limit."
-      no_columns_selected: "No columns were selected to read."
-      column_out_of_range: "Column %{index} does not exist. The file has %{count} columns."
   governance:
     refresh: "Refresh"
     no_pending: No pending executions
@@ -5021,7 +4974,6 @@ scripts:
       javascript_mongodb: JavaScript (MongoDB)
       redis: Redis
       delimited: CSV / TSV Files
-      parquet: "Parquet Files"
       spreadsheet: "Spreadsheet Files"
       all_files: All Files
   error:

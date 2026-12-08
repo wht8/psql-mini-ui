@@ -25,16 +25,14 @@ Both are created from the repository's own templates — never from a remembered
 
 ```bash
 cargo check --workspace              # Fast type checking
-cargo build -p dbflux --features sqlite,postgres,mysql,mssql,mongodb,redis,dynamodb,cloudwatch,influxdb,redshift,s3,aws  # Debug build
-cargo build -p dbflux --features sqlite,postgres,mysql,mssql,mongodb,redis,dynamodb,cloudwatch,influxdb,redshift,s3,aws --release  # Release build
-cargo run -p dbflux --features sqlite,postgres,mysql,mssql,mongodb,redis,dynamodb,cloudwatch,influxdb,redshift,s3,aws    # Run app
+cargo build -p dbflux                # Debug build (default features: sqlite, postgres, lua)
+cargo build -p dbflux --release      # Release build
+cargo run -p dbflux                  # Run app
 
-# MCP server (AI integration) - included by default
-cargo build -p dbflux  # MCP included in default features
+# AWS support (RDS IAM auth, SSM tunnels, Secrets Manager) and the MCP server
+# (AI integration) are off by default in this fork
+cargo build -p dbflux --features aws,mcp
 ./target/debug/dbflux mcp --client-id test-client
-
-# Build without MCP support (smaller binary, no AI integration)
-cargo build -p dbflux --no-default-features --features sqlite,postgres,mysql,mssql,mongodb,redis,dynamodb,cloudwatch,influxdb,redshift,s3,lua,aws
 
 python3 scripts/lint.py fmt          # Format
 python3 scripts/lint.py clippy       # Lint

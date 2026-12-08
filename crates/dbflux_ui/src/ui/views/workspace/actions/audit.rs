@@ -1,7 +1,8 @@
 use super::*;
+use crate::ui::labels::audit_open_viewer_failed_message;
+#[cfg(feature = "mcp")]
 use crate::ui::labels::{
-    audit_mcp_governance_persisted_message, audit_open_viewer_failed_message,
-    audit_persist_mcp_governance_failed_message,
+    audit_mcp_governance_persisted_message, audit_persist_mcp_governance_failed_message,
 };
 
 impl Workspace {

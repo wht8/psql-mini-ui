@@ -198,11 +198,11 @@ curl -fsSL https://raw.githubusercontent.com/0xErwin1/dbflux/main/scripts/instal
 git clone https://github.com/0xErwin1/dbflux.git
 cd dbflux
 
-# Recommended: build with the full default feature set
-cargo build --release --features sqlite,postgres,mysql,mssql,mongodb,redis,dynamodb,cloudwatch,influxdb,clickhouse,lua,aws,mcp
+# Default build: SQLite, PostgreSQL and Lua
+cargo build --release
 
-# Minimal build (relational drivers only, no AI/MCP, no Lua)
-cargo build --release --no-default-features --features sqlite,postgres,mysql
+# Add AWS support and the MCP server
+cargo build --release --features aws,mcp
 
 ./target/release/dbflux
 ```

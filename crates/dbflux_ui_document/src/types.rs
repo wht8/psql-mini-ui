@@ -40,8 +40,6 @@ pub enum DocumentKind {
     DumpAnalysis,
     // A delimited text file (CSV or TSV) opened as a table
     Delimited,
-    // A Parquet file opened read-only as a paged table
-    Parquet,
     // A spreadsheet workbook (xlsx, xlsm, xls, ods) opened one sheet at a time
     Spreadsheet,
     // MCP approvals queue (agent calls parked for a person)

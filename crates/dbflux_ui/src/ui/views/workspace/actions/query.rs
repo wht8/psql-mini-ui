@@ -370,11 +370,6 @@ impl Workspace {
                 continue;
             }
 
-            if tab.tab_kind == crate::ui::document::ParquetDocument::SESSION_TAB_KIND {
-                self.restore_parquet_tab(tab, cx);
-                continue;
-            }
-
             if tab.tab_kind == crate::ui::document::SpreadsheetDocument::SESSION_TAB_KIND {
                 self.restore_spreadsheet_tab(tab, cx);
                 continue;

@@ -30,14 +30,8 @@ The MCP server and the DBFlux GUI app are independent processes. They share the 
 ### Build
 
 ```bash
-# All drivers with MCP support (default)
-cargo build -p dbflux --release
-
-# SQLite only with MCP
-cargo build -p dbflux --features sqlite,mcp --release
-
-# Without MCP support (AI integration disabled)
-cargo build -p dbflux --no-default-features --features sqlite,postgres,mysql,mongodb,redis,dynamodb,lua,aws --release
+# MCP support is off by default; enable it with the `mcp` feature
+cargo build -p dbflux --features mcp --release
 ```
 
 The MCP server is integrated into the main `dbflux` binary.
@@ -70,7 +64,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 The `client-id` value must match a trusted client entry you created in the DBFlux GUI under **Settings → MCP → Clients**.
 
-**Note**: If you built DBFlux without the `mcp` feature (`--no-default-features`), the MCP server will not be available.
+**Note**: If you built DBFlux without the `mcp` feature, which is the default, the MCP server will not be available.
 
 The server loads inline connection hooks and reusable hook bindings from the shared database. It runs PreConnect and PostConnect around connection setup, and PreDisconnect and PostDisconnect when an open connection is disconnected. Hook outcomes are recorded in the audit log. A detached PreConnect hook must emit its configured ready signal; after that signal, the server waits for the endpoint only for direct profiles. Pipeline and SSH-tunnel profiles skip that endpoint wait because their endpoint is resolved by the pipeline or tunnel. The standalone MCP server does not include the Lua hook executor; an enabled Lua hook returns an error identifying its phase and hook instead of being skipped.
 
@@ -400,7 +394,7 @@ if !outcome.allowed {
 
 Before pointing an AI client at the MCP server:
 
-- [ ] `dbflux` built with MCP support (enabled by default, or with `--features mcp`)
+- [ ] `dbflux` built with MCP support (`--features mcp`)
 - [ ] Trusted client registered and active in DBFlux GUI
 - [ ] `--client-id` passed to the binary matches the registered client
 - [ ] Target connection has MCP enabled

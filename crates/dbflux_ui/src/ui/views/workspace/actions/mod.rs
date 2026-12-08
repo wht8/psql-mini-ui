@@ -124,7 +124,6 @@ mod dump_analysis;
 mod local_file;
 mod metrics;
 mod migrate;
-mod parquet;
 mod query;
 mod quit;
 mod reopen;

@@ -43,7 +43,7 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] 
 embed-resource = "3.0"
 
 [features]
-default = ["sqlite", "postgres", "lua", "aws", "mcp"]
+default = ["sqlite", "postgres", "lua"]
 # dbflux_ui is driver-agnostic, so driver features only drive dbflux_app (which
 # registers the drivers and relays to the MCP server). The binary does not need
 # to declare driver/runtime crates as direct optional deps — `dbflux_app/<feat>`

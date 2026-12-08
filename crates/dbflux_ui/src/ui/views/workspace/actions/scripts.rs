@@ -9,7 +9,7 @@ use crate::ui::labels::{
 };
 
 impl Workspace {
-    /// Opens a file dialog to pick a script, CSV, TSV, Parquet or spreadsheet
+    /// Opens a file dialog to pick a script, CSV, TSV or spreadsheet
     /// file and opens it through [`Self::open_script_from_path`].
     pub(in crate::ui::views::workspace) fn open_script_file(
         &mut self,
@@ -22,7 +22,6 @@ impl Workspace {
             let javascript_mongodb_filter_label = scripts_filter_javascript_mongodb_label();
             let redis_filter_label = scripts_filter_redis_label();
             let delimited_filter_label = scripts_filter_delimited_label();
-            let parquet_filter_label = dbflux_i18n::t!("scripts.dialog.filter.parquet");
             let spreadsheet_filter_label = scripts_filter_spreadsheet_label();
             let all_files_filter_label = scripts_filter_all_files_label();
 
@@ -35,10 +34,6 @@ impl Workspace {
                     .add_filter(
                         &delimited_filter_label,
                         FileDocumentFormat::Delimited.extensions(),
-                    )
-                    .add_filter(
-                        &parquet_filter_label,
-                        FileDocumentFormat::Parquet.extensions(),
                     )
                     .add_filter(
                         &spreadsheet_filter_label,
@@ -75,7 +70,7 @@ impl Workspace {
     /// come through here.
     ///
     /// A `.csv` or `.tsv` file, in any letter case, opens as a table in the
-    /// delimited document, and a `.parquet` file in the Parquet document.
+    /// delimited document.
     /// Every other file opens in the code editor, or focuses the tab that
     /// already shows it.
     pub fn open_script_from_path(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {

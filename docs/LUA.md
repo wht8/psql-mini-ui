@@ -535,7 +535,7 @@ The binary crate, `crates/dbflux/Cargo.toml`, has no direct `dbflux_lua` depende
 ```toml
 [features]
 lua = ["dbflux_app/lua", "dbflux_ui/lua"]
-default = ["sqlite", "postgres", "mysql", "mongodb", "redis", "dynamodb", "cloudwatch", "influxdb", "mssql", "lua", "aws", "mcp"]
+default = ["sqlite", "postgres", "lua"]
 ```
 
 The `lua` feature is in the default set, so it's always enabled in normal builds. It can be disabled for builds that don't need Lua (reduces binary size by ~200KB).

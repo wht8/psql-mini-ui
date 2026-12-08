@@ -1,7 +1,5 @@
 use super::*;
-use crate::ui::document::{
-    DelimitedDocument, DocumentKey, FileDocumentKey, PaneHandle, ParquetDocument,
-};
+use crate::ui::document::{DelimitedDocument, DocumentKey, FileDocumentKey, PaneHandle};
 use crate::ui::labels::{NoActiveConnectionKind, documents_no_active_connection_message};
 use dbflux_storage::repositories::state::sessions::RestoredTab;
 use dbflux_ui_base::AppStateEntity;
@@ -48,29 +46,6 @@ impl LocalFileDocument for DelimitedDocument {
 
     fn into_pane(entity: Entity<Self>, cx: &App) -> PaneHandle {
         DelimitedDocument::into_pane(entity, cx)
-    }
-}
-
-impl LocalFileDocument for ParquetDocument {
-    const LOG_LABEL: &'static str = "Parquet";
-
-    fn open_local(path: PathBuf, cx: &mut Context<Self>) -> Self {
-        ParquetDocument::open_local(path, cx)
-    }
-
-    fn open_object(
-        app_state: Entity<AppStateEntity>,
-        profile_id: uuid::Uuid,
-        connection: Arc<dyn dbflux_core::Connection>,
-        bucket: String,
-        key: String,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        ParquetDocument::open_object(app_state, profile_id, connection, bucket, key, cx)
-    }
-
-    fn into_pane(entity: Entity<Self>, cx: &App) -> PaneHandle {
-        ParquetDocument::into_pane(entity, cx)
     }
 }
 
@@ -240,39 +215,14 @@ pub(super) mod tests {
     // `#[gpui::test]` sends the macro expansion into unbounded recursion.
     use crate::ui::document::{DocumentKind, DocumentState, FileDocumentKey};
     use crate::ui::views::workspace::Workspace;
-    use arrow_array::{ArrayRef, Int64Array, RecordBatch, StringArray};
-    use arrow_schema::{DataType, Field, Schema};
     use dbflux_ui_base::AppStateEntity;
     use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext};
     use std::cell::RefCell;
     use std::path::PathBuf;
     use std::rc::Rc;
-    use std::sync::Arc;
 
-    /// A small Parquet file of ids and city names.
-    pub(in crate::ui::views::workspace::actions) fn cities_parquet() -> Vec<u8> {
-        let schema = Arc::new(Schema::new(vec![
-            Field::new("id", DataType::Int64, false),
-            Field::new("city", DataType::Utf8, false),
-        ]));
-
-        let ids: ArrayRef = Arc::new(Int64Array::from(vec![1, 2]));
-        let cities: ArrayRef = Arc::new(StringArray::from(vec!["Lima", "Quito"]));
-        let batch =
-            RecordBatch::try_new(schema.clone(), vec![ids, cities]).expect("the batch must build");
-
-        let mut buffer = Vec::new();
-        let mut writer = parquet::arrow::ArrowWriter::try_new(&mut buffer, schema, None)
-            .expect("the writer must open");
-        writer.write(&batch).expect("the batch must be written");
-        writer.close().expect("the writer must close");
-
-        buffer
-    }
-
-    /// A file in a private directory that is removed when the test ends. A
-    /// name ending in `.parquet`, in any case, holds [`cities_parquet`]. Any
-    /// other name holds a small CSV of names and cities.
+    /// A file in a private directory that is removed when the test ends. It
+    /// holds a small CSV of names and cities.
     pub(in crate::ui::views::workspace::actions) struct TestFile {
         pub(in crate::ui::views::workspace::actions) directory: PathBuf,
         pub(in crate::ui::views::workspace::actions) path: PathBuf,
@@ -284,14 +234,7 @@ pub(super) mod tests {
                 std::env::temp_dir().join(format!("dbflux-open-file-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&directory).expect("the test directory must be creatable");
 
-            let is_parquet = std::path::Path::new(name)
-                .extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("parquet"));
-            let content = if is_parquet {
-                cities_parquet()
-            } else {
-                b"name,city\nAna,Lima\n".to_vec()
-            };
+            let content = b"name,city\nAna,Lima\n".to_vec();
 
             let path = directory.join(name);
             std::fs::write(&path, content).expect("the test file must be writable");
@@ -553,12 +496,6 @@ pub(super) mod tests {
         session_tab_kind: "Delimited",
     };
 
-    const PARQUET: Format = Format {
-        extension: "parquet",
-        kind: DocumentKind::Parquet,
-        session_tab_kind: "Parquet",
-    };
-
     impl Format {
         fn file_name(&self, stem: &str) -> String {
             format!("{stem}.{}", self.extension)
@@ -574,11 +511,6 @@ pub(super) mod tests {
                 #[gpui::test]
                 fn delimited(cx: &mut gpui::TestAppContext) {
                     super::$scenario(&super::DELIMITED, cx);
-                }
-
-                #[gpui::test]
-                fn parquet(cx: &mut gpui::TestAppContext) {
-                    super::$scenario(&super::PARQUET, cx);
                 }
             }
         };

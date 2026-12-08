@@ -13,9 +13,6 @@ pub enum FileDocumentFormat {
     /// Comma- or tab-separated text, opened in the delimited document.
     Delimited,
 
-    /// An Apache Parquet file, opened read-only in the Parquet document.
-    Parquet,
-
     /// An xlsx, xlsm, xls or ods workbook, opened in the spreadsheet
     /// document.
     Spreadsheet,
@@ -27,7 +24,6 @@ impl FileDocumentFormat {
     pub fn extensions(self) -> &'static [&'static str] {
         match self {
             Self::Delimited => DELIMITED_EXTENSIONS,
-            Self::Parquet => PARQUET_EXTENSIONS,
             Self::Spreadsheet => SPREADSHEET_EXTENSIONS,
         }
     }
@@ -43,7 +39,6 @@ pub fn file_document_format(path: &Path) -> Option<FileDocumentFormat> {
 
     [
         FileDocumentFormat::Delimited,
-        FileDocumentFormat::Parquet,
         FileDocumentFormat::Spreadsheet,
     ]
     .into_iter()
@@ -56,8 +51,6 @@ pub fn file_document_format(path: &Path) -> Option<FileDocumentFormat> {
 }
 
 const DELIMITED_EXTENSIONS: &[&str] = &["csv", "tsv"];
-
-const PARQUET_EXTENSIONS: &[&str] = &["parquet"];
 
 const SPREADSHEET_EXTENSIONS: &[&str] = &["xlsx", "xlsm", "xls", "ods"];
 
@@ -123,27 +116,6 @@ mod tests {
             "template.xltx",
             "calc.fods",
         ] {
-            assert_eq!(file_document_format(Path::new(name)), None, "{name}");
-        }
-    }
-
-    #[test]
-    fn file_document_format_recognizes_parquet_in_any_case() {
-        for name in [
-            "cities.parquet",
-            "CITIES.PARQUET",
-            "Cities.Parquet",
-            "/home/ana/exports/trips.parquet",
-            "2026/q1/trips.PARQUET",
-        ] {
-            assert_eq!(
-                file_document_format(Path::new(name)),
-                Some(FileDocumentFormat::Parquet),
-                "{name}"
-            );
-        }
-
-        for name in ["trips.parquet.gz", "parquet", ".parquet", "trips.pq"] {
             assert_eq!(file_document_format(Path::new(name)), None, "{name}");
         }
     }

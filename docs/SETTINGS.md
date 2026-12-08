@@ -23,7 +23,7 @@ window is organized into sections down the left side.
 | About | Version and build information. |
 
 MCP-related sections (Clients, Roles, Policies) appear only when the binary is
-built with the `mcp` feature, which is the default; see [AI + MCP
+built with the `mcp` feature, which is off by default; see [AI + MCP
 Integration](MCP_AI_INTEGRATION.md).
 
 ---

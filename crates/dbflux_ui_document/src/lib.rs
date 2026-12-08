@@ -20,7 +20,6 @@ pub mod dedup;
 pub mod delimited;
 pub(crate) mod document_builder;
 pub mod dump_analysis;
-pub mod parquet;
 pub mod query_builder;
 mod query_plan;
 pub mod schema_diff;
@@ -95,7 +94,6 @@ pub use pane::{
     BoxedDocEventCallback, CodeSessionTabSnapshot, DocumentSidePanel, ObjectEditorRequest,
     ObjectSavedCallback, PaneHandle, StatusSegment,
 };
-pub use parquet::ParquetDocument;
 pub use result_view::ResultViewMode;
 pub use schema_viz::{SchemaVizDocument, SchemaVizMode};
 pub use spreadsheet::SpreadsheetDocument;
