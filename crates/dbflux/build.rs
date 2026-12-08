@@ -11,6 +11,11 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
+/// Who publishes this build, shown as Company in the executable's Properties.
+/// It names the fork's maintainer rather than the upstream authors in
+/// `CARGO_PKG_AUTHORS`, so a modified build is not attributed to them.
+const PUBLISHER: &str = "wu";
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
 
@@ -137,7 +142,6 @@ impl<'a> ResourceScript<'a> {
         } else {
             "0x0L"
         };
-        let company = authors_without_email(&env_var("CARGO_PKG_AUTHORS"));
         let description = env_var("CARGO_PKG_DESCRIPTION");
 
         // Resource scripts take C string literals, so a Windows path's
@@ -145,7 +149,7 @@ impl<'a> ResourceScript<'a> {
         let icon_literal = self.icon.display().to_string().replace('\\', "\\\\");
 
         let strings = [
-            ("CompanyName", company.as_str()),
+            ("CompanyName", PUBLISHER),
             ("FileDescription", description.as_str()),
             ("FileVersion", self.version),
             ("InternalName", "psql-mini-ui"),
@@ -206,17 +210,6 @@ fn numeric_version(version: &str) -> [u16; 3] {
         parts.next().unwrap_or(0),
         parts.next().unwrap_or(0),
     ]
-}
-
-/// `CARGO_PKG_AUTHORS` is `Name <email>:Name <email>`; Properties shows the
-/// names only.
-fn authors_without_email(authors: &str) -> String {
-    authors
-        .split(':')
-        .map(|author| author.split('<').next().unwrap_or(author).trim())
-        .filter(|name| !name.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ")
 }
 
 fn escape_rc_string(value: &str) -> String {
