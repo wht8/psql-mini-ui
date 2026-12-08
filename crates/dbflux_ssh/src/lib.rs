@@ -90,7 +90,7 @@ pub fn resolve_for_dial_in(
             )),
             SshConfigError::UnsupportedHost { alias, directive } => {
                 DbError::connection_failed(format!(
-                    "SSH config host '{alias}' uses the {directive} directive, which DBFlux's \
+                    "SSH config host '{alias}' uses the {directive} directive, which PSQL Mini UI's \
                      SSH tunnel does not support"
                 ))
             }

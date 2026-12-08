@@ -32,7 +32,7 @@ cargo run -p dbflux                  # Run app
 # AWS support (RDS IAM auth, SSM tunnels, Secrets Manager) and the MCP server
 # (AI integration) are off by default in this fork
 cargo build -p dbflux --features aws,mcp
-./target/debug/dbflux mcp --client-id test-client
+./target/debug/psql-mini-ui mcp --client-id test-client
 
 python3 scripts/lint.py fmt          # Format
 python3 scripts/lint.py clippy       # Lint

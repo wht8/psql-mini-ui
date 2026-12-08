@@ -36,7 +36,7 @@ const ON_ACCENT: u32 = 0xFFFFFF;
 /// Light) whatever accent the user picks.
 pub fn brand() -> Brand {
     Brand {
-        name: "DBFlux".into(),
+        name: "PSQL Mini UI".into(),
         accent: rgb_to_hsla(ACCENT),
         accent_hover: rgb_to_hsla(ACCENT_HOVER),
         accent_pressed: rgb_to_hsla(ACCENT_PRESSED),

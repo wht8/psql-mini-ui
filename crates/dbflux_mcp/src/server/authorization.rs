@@ -43,7 +43,7 @@ pub const PENDING_APPROVAL_LIMIT_CODE: &str = "pending_approval_limit_reached";
 /// the DBFlux UI, never by the agent whose calls are waiting.
 pub const HUMAN_ONLY_APPROVAL_TOOLS: &[&str] = &["approve_execution", "reject_execution"];
 
-const SELF_APPROVAL_FORBIDDEN_REASON: &str = "MCP clients cannot approve or reject pending executions; a person resolves them in DBFlux (Pending Approvals)";
+const SELF_APPROVAL_FORBIDDEN_REASON: &str = "MCP clients cannot approve or reject pending executions; a person resolves them in PSQL Mini UI (Pending Approvals)";
 
 const APPROVAL_REQUIRED_REASON: &str = "classification requires approval by policy";
 
@@ -51,7 +51,7 @@ const APPROVAL_REQUIRED_REASON: &str = "classification requires approval by poli
 /// is set to read-only.
 pub const READ_ONLY_CONNECTION_CODE: &str = "connection_read_only";
 
-const READ_ONLY_CONNECTION_REASON: &str = "the connection profile is set to read-only in DBFlux; only metadata and read operations are allowed";
+const READ_ONLY_CONNECTION_REASON: &str = "the connection profile is set to read-only in PSQL Mini UI; only metadata and read operations are allowed";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthorizationOutcome {

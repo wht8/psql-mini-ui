@@ -12,7 +12,7 @@ access:
   ssm_instance_id: Instance ID
   ssm_region: Region
   ssm_remote_port: Remote Port
-  ssm_port_hint: DBFlux and the OS auto-assign the local tunnel port. Only Remote Port is configurable here.
+  ssm_port_hint: PSQL Mini UI and the OS auto-assign the local tunnel port. Only Remote Port is configurable here.
   auth_profile: Auth Profile
   proxy_no_profiles: No proxy profiles configured
   proxy_no_profiles_hint: Add proxies in Settings > Proxies
@@ -189,11 +189,11 @@ components:
       dotenv: "~/.config/dbflux/prod.env#DB_PASSWORD"
       file: "/run/secrets/db_password"
     hint:
-      env: "Read from the environment variable %{name} each time DBFlux connects. DBFlux does not store the value."
-      dotenv: "Read from %{key} in %{path} each time DBFlux connects. The file must be readable only by you."
+      env: "Read from the environment variable %{name} each time PSQL Mini UI connects. PSQL Mini UI does not store the value."
+      dotenv: "Read from %{key} in %{path} each time PSQL Mini UI connects. The file must be readable only by you."
       dotenv_missing_key: "Add the key after the path: ~/path/to/file.env#KEY"
-      file: "Read from %{path} each time DBFlux connects. The file must be readable only by you."
-      file_with_key: "Read from %{key} in the JSON file %{path} each time DBFlux connects. The file must be readable only by you."
+      file: "Read from %{path} each time PSQL Mini UI connects. The file must be readable only by you."
+      file_with_key: "Read from %{key} in the JSON file %{path} each time PSQL Mini UI connects. The file must be readable only by you."
   file_picker:
     browse: "Browse…"
   column_projection:
@@ -558,7 +558,7 @@ connection_manager:
       cannot_read_file: "Cannot read file: %{error}"
       parse_error: "Parse error: %{error}"
       encrypted_needs_passphrase: This bundle is encrypted. Enter the passphrase and try again.
-      encryption_unavailable: This bundle is passphrase-encrypted but the encryption feature is not available in this build of DBFlux.
+      encryption_unavailable: This bundle is passphrase-encrypted but the encryption feature is not available in this build of PSQL Mini UI.
       wrong_passphrase: Passphrase incorrect or bundle corrupted.
       decryption_error: "Decryption error: %{error}"
       import_failed: "Import failed: %{error}"
@@ -703,8 +703,8 @@ diagnostics:
     repair_action: "The stored row was preserved. Open Settings > Hooks to repair or recreate it."
   scripts_directory:
     summary: "Scripts cannot be saved to the scripts folder."
-    action: "New queries are kept in the session store instead, so your work is preserved. Check that the data directory is writable and has free space, then restart DBFlux."
-  shutdown_flush_timed_out: "Some edits may not have reached their files: DBFlux ran out of time saving them while quitting. They are kept in the session store for recovery."
+    action: "New queries are kept in the session store instead, so your work is preserved. Check that the data directory is writable and has free space, then restart PSQL Mini UI."
+  shutdown_flush_timed_out: "Some edits may not have reached their files: PSQL Mini UI ran out of time saving them while quitting. They are kept in the session store for recovery."
 document:
   collection:
     inspector:
@@ -2488,7 +2488,7 @@ document:
       one: "%{count} formula cell will be replaced by a value"
       many: "%{count} formula cells will be replaced by values"
     read_only:
-      xls: "This .xls file is read-only: DBFlux cannot write the .xls format. Save it as .xlsx to edit it."
+      xls: "This .xls file is read-only: PSQL Mini UI cannot write the .xls format. Save it as .xlsx to edit it."
     action:
       append_row: "Append row"
       save: "Save"
@@ -2500,7 +2500,7 @@ document:
       input:
         a1_reference: "Cell %{cell} of sheet %{sheet} holds a formula with an A1-style reference. An ods file takes OpenFormula references such as [.A1] or [.A1:.B3]. Fix the formula, or start the value with ' to store it as text."
       write:
-        malformed: "The file is not a spreadsheet package DBFlux can edit in place, so nothing was saved."
+        malformed: "The file is not a spreadsheet package PSQL Mini UI can edit in place, so nothing was saved."
         sheet_out_of_range: "The sheet being saved is no longer in the file. Reload the file and edit it again."
         not_a_worksheet: "Sheet %{sheet} is not a worksheet, so it has no cells to edit."
         cell_out_of_range: "Row %{row}, column %{column} of sheet %{sheet} is past the last cell a sheet can hold."
@@ -2514,10 +2514,10 @@ document:
       open_failed: "Could not open %{name}"
       sheet_failed: "Could not read sheet %{sheet} of %{name}"
       not_a_spreadsheet: "The file is not an xlsx, xlsm, xls or ods workbook."
-      encrypted: "The workbook is encrypted or protected with a password to open, which DBFlux cannot read."
+      encrypted: "The workbook is encrypted or protected with a password to open, which PSQL Mini UI cannot read."
       chart_sheet: "Sheet %{sheet} is a chart sheet and has no cells to show."
       sheet_out_of_range: "Sheet %{index} does not exist. The workbook has %{count} sheets."
-      sheet_too_large: "Sheet %{sheet} spans %{rows} rows by %{columns} columns, %{cells} cells, more than the %{limit} cells DBFlux loads for one sheet."
+      sheet_too_large: "Sheet %{sheet} spans %{rows} rows by %{columns} columns, %{cells} cells, more than the %{limit} cells PSQL Mini UI loads for one sheet."
       malformed: "The workbook could not be decoded."
     loading: "Loading %{name}…"
     reading_sheet: "Reading sheet %{sheet}…"
@@ -2559,7 +2559,7 @@ document:
     save_as:
       action: "Save as .xlsx"
       title: "Save as a new .xlsx file?"
-      body: "DBFlux writes the values of every sheet of %{name} into a new .xlsx file, which can be edited. The new file does not keep formulas (each becomes the value it shows, because DBFlux cannot read .xls formulas), formatting, number formats other than dates, merged cells, column widths, charts, images or macros. %{name} is not changed."
+      body: "PSQL Mini UI writes the values of every sheet of %{name} into a new .xlsx file, which can be edited. The new file does not keep formulas (each becomes the value it shows, because PSQL Mini UI cannot read .xls formulas), formatting, number formats other than dates, merged cells, column widths, charts, images or macros. %{name} is not changed."
       chart_sheets: "Chart sheets hold no cells and are not written: %{sheets}."
       object: "The new file is saved on this computer only and is not uploaded to the bucket."
       confirm: "Choose file…"
@@ -2578,7 +2578,7 @@ document:
   parquet:
     download:
       title: "Download the whole object?"
-      body: "%{name} is %{size}. This storage service cannot read part of an object, so DBFlux downloads all of it once and reads its rows from that copy."
+      body: "%{name} is %{size}. This storage service cannot read part of an object, so PSQL Mini UI downloads all of it once and reads its rows from that copy."
       confirm: "Download"
       cancel: "Cancel"
   governance:
@@ -2637,7 +2637,7 @@ document:
         no_dialog: No folder picker available on this platform
         invalid_bundle: "Invalid import bundle: %{error}"
         no_connection_next: "Connect to the profile, then open the import again."
-        no_dialog_next: "Start DBFlux in a desktop session that offers a file dialog, then try again."
+        no_dialog_next: "Start PSQL Mini UI in a desktop session that offers a file dialog, then try again."
         invalid_bundle_next: "Choose the folder Export wrote: it holds manifest.json. To import a single file, use Choose File… instead."
       reading_hint: "Reading the manifest. Both buttons are off until it finishes."
     configure:
@@ -2860,7 +2860,7 @@ document:
         script_rolled_back: "Statements the script ran outside its own transactions were saved as they ran. The script's open transaction was rolled back, so what it had changed there was not saved. Sequence changes (setval, nextval) are not undone by a rollback."
         stopped_own_transaction_next: "Fix statement %{index}, then check the database to see which statements before it were saved and reconcile the changes. Keep or restore the session settings the script needs (for example SET search_path or SET NAMES), then run only what is missing, or the saved statements run twice."
         cancelled_own_transaction_next: "Check the database to see which statements were saved and reconcile the changes before you run the script again, or the saved statements run twice."
-        possibly_open_rolled_back: "The script used SAVEPOINT outside a transaction, so DBFlux issued a ROLLBACK in case one was left open. Changes the database had already committed stay."
+        possibly_open_rolled_back: "The script used SAVEPOINT outside a transaction, so PSQL Mini UI issued a ROLLBACK in case one was left open. Changes the database had already committed stay."
         ended_without_commit: "The script ended without COMMIT, so its open transaction was rolled back."
         ended_without_commit_next: "Add a COMMIT at the end of the script to save its changes."
         ended_without_commit_next_or: "Add a COMMIT at the end of the script to save its changes, or turn on “Run in one transaction”."
@@ -4238,7 +4238,7 @@ document:
       none: "No tags"
     managed:
       title: "Managed by %{service}"
-      body: "%{name} belongs to %{service}. %{service} rotates and updates it, so DBFlux shows it read only."
+      body: "%{name} belongs to %{service}. %{service} rotates and updates it, so PSQL Mini UI shows it read only."
     action:
       copy_resource_id: "Copy ARN"
     context_menu:
@@ -4257,7 +4257,7 @@ document:
     value:
       title: "Value"
       not_loaded: "Value not loaded"
-      not_loaded_hint: "DBFlux fetches the value only when you ask. Each retrieval is recorded in the audit log, without the value."
+      not_loaded_hint: "PSQL Mini UI fetches the value only when you ask. Each retrieval is recorded in the audit log, without the value."
       encrypted_hint: "This value is decrypted with its encryption key when retrieved. The retrieval is audited, the value is not."
       needs_decrypt: "Needs permission to decrypt with %{key}"
       retrieve: "Retrieve value"
@@ -4283,7 +4283,7 @@ document:
         binary: "binary"
       binary_size: "Binary · %{size}"
       read_only: "Read only"
-      binary_note: "Binary values are written by other tools. DBFlux shows them as base64 and does not edit them."
+      binary_note: "Binary values are written by other tools. PSQL Mini UI shows them as base64 and does not edit them."
       reveal: "Reveal"
       hide: "Hide"
       reveal_all: "Reveal or hide the value"
@@ -4503,7 +4503,7 @@ form:
     ssm_remote_port_positive: SSM Remote Port must be greater than 0
     ssm_remote_port_invalid: SSM Remote Port must be a valid number
     auth_profile_not_found: "AWS profile '%{id}' not found in ~/.aws/config — please restore or recreate the profile in ~/.aws/config before connecting."
-    auth_profile_dangling_keyring_only: "Auth profile '%{name}' is only in the DBFlux keyring and no longer has a corresponding entry in ~/.aws/config or ~/.aws/credentials. Add the credentials to ~/.aws/credentials to connect with this profile."
+    auth_profile_dangling_keyring_only: "Auth profile '%{name}' is only in the PSQL Mini UI keyring and no longer has a corresponding entry in ~/.aws/config or ~/.aws/credentials. Add the credentials to ~/.aws/credentials to connect with this profile."
     auth_profile_dangling: "Auth profile '%{name}' could not be found in ~/.aws/config. Please recreate the profile or update the connection binding."
     dynamic_auth_profile_required: Dynamic value sources require an Auth Profile. Select one in Access tab.
     auth_profile_no_provider: "Selected Auth Profile '%{name}' has no registered provider for dynamic value sources."
@@ -4520,7 +4520,7 @@ form:
     test_cleanup_failed: "Test connection cleanup failed: %{error}"
     test_cleanup_warning: "%{primary_error} (cleanup warning: %{cleanup_error})"
     detached_hook_cleanup_failed: "Failed to release detached test hook tasks for profile '%{profile_name}' (%{profile_id}); scoped task IDs [%{task_ids}]: %{error}"
-    aws_credentials_missing: "AWS credentials for profile '%{name}' could not be resolved. Add the credentials to ~/.aws/credentials (or use environment variables / IAM role) and retry. DBFlux does not store AWS access keys — credentials are read directly by the AWS SDK."
+    aws_credentials_missing: "AWS credentials for profile '%{name}' could not be resolved. Add the credentials to ~/.aws/credentials (or use environment variables / IAM role) and retry. PSQL Mini UI does not store AWS access keys — credentials are read directly by the AWS SDK."
     uri_only_options: "Keep Connection URI mode to use %{options}, or remove these options before switching to Fields."
     pipeline_stage_failed: "Pipeline stage '%{stage}': %{source}"
   task:
@@ -4777,7 +4777,7 @@ modals:
     placeholder: "Password"
     show_password: "Show password"
     hide_password: "Hide password"
-    remember: "Remember until DBFlux closes"
+    remember: "Remember until PSQL Mini UI closes"
   unsaved_changes:
     title: Unsaved changes
     prompt: You have unsaved changes in the following documents. What would you like to do?
@@ -5051,7 +5051,7 @@ settings:
       label: Language
       option:
         system: System
-      notice: "Applies after restarting DBFlux."
+      notice: "Applies after restarting PSQL Mini UI."
     ui_font_family:
       label: "Interface font"
       help: "Font of menus, labels, tabs and dialogs."
@@ -5172,7 +5172,7 @@ settings:
         never: "Keep until dismissed"
     mcp_approval_notifications:
       label: "Notify when an MCP agent requests approval"
-      hint: "Shows a desktop notification, or a toast when DBFlux is focused."
+      hint: "Shows a desktop notification, or a toast when PSQL Mini UI is focused."
     reduce_motion:
       label: "Reduce motion"
       hint: "Show interface changes instantly instead of animating them."
@@ -5284,7 +5284,7 @@ settings:
       open_tab_menu: Open tab menu
       move_tab_left: Move tab left
       move_tab_right: Move tab right
-      quit: Quit DBFlux
+      quit: Quit PSQL Mini UI
       focus_sidebar: Focus sidebar
       focus_editor: Focus editor
       focus_results: Focus results
@@ -5565,7 +5565,7 @@ settings:
       execution_mode: "Run as"
       execution_mode_hint: Detached runs in background and does not block connect/disconnect
       ready_signal: "Ready signal"
-      ready_signal_hint: DBFlux waits for this text in hook output before continuing. Required for detached pre-connect hooks.
+      ready_signal_hint: PSQL Mini UI waits for this text in hook output before continuing. Required for detached pre-connect hooks.
       cwd: "Working directory"
       env: Environment
       env_hint: Comma-separated KEY=value pairs
@@ -5644,7 +5644,7 @@ settings:
     login_completed: "Auth-provider login completed for profile '%{name}'."
     login_failed: "Auth-provider login failed for profile '%{name}': %{error}"
     login_cancelled: Login cancelled by user.
-    login_url_panel_description: Open this URL in your browser to finish the login. DBFlux will continue automatically once you complete authentication.
+    login_url_panel_description: Open this URL in your browser to finish the login. PSQL Mini UI will continue automatically once you complete authentication.
     open_browser: Open Browser
     copy_url: Copy URL
     login_action: "Log in"
@@ -5922,7 +5922,7 @@ settings:
     group:
       service: "Service"
     section_title: "RPC services"
-    section_description: "External drivers and auth providers DBFlux starts over RPC. Changes apply after a restart."
+    section_description: "External drivers and auth providers PSQL Mini UI starts over RPC. Changes apply after a restart."
     empty: No RPC services configured
     edit_title: Edit RPC Service
     new_title: New RPC Service
@@ -5935,7 +5935,7 @@ settings:
       duplicate_socket_id: "A service with socket ID '%{id}' already exists"
       save_failed: "Failed to save RPC service config: %{error}"
       load_failed: "Could not read the saved RPC services: %{error}"
-      save_blocked: "RPC services were not saved because the saved list could not be read. Restart DBFlux and try again."
+      save_blocked: "RPC services were not saved because the saved list could not be read. Restart PSQL Mini UI and try again."
     toast:
       saved: RPC service saved. Restart required to apply changes.
       deleted: RPC service deleted. Restart required to apply changes.
@@ -6083,7 +6083,7 @@ settings:
     action:
       save: Save
     status:
-      degraded: Audit is paused because its database could not be opened. Restart DBFlux.
+      degraded: Audit is paused because its database could not be opened. Restart PSQL Mini UI.
       enabled: Audit is enabled
       disabled: Audit is disabled
     error:
@@ -6365,7 +6365,7 @@ sidebar:
     disconnected_hook_error: "Disconnected from %{name}, but %{error}"
     profile_not_found: Profile not found
     schema_drop_cancelled: Schema drop cancelled
-    schema_drop_cancelled_after_release: "The drop of \"%{database}\" was cancelled and nothing was dropped, but DBFlux had already released its connection to it. Select the database in the sidebar to connect again."
+    schema_drop_cancelled_after_release: "The drop of \"%{database}\" was cancelled and nothing was dropped, but PSQL Mini UI had already released its connection to it. Select the database in the sidebar to connect again."
     drop_failed: "Failed to drop: %{error}"
     reveal_failed: "Failed to reveal in file manager: %{error}"
     schema_snapshot_failed: "Failed to capture schema snapshot: %{error}"
@@ -6616,7 +6616,7 @@ tasks_panel:
   kind_mcp_tool: "MCP · %{tool}"
   mcp_client_details: "MCP client: %{client}"
   mcp_point_of_no_return: "The call already sent its statement and can no longer be cancelled."
-  mcp_cancel_not_tracked: "DBFlux stopped tracking this call, so it cannot cancel it."
+  mcp_cancel_not_tracked: "PSQL Mini UI stopped tracking this call, so it cannot cancel it."
   mcp_execution_failed: "The MCP tool call failed."
   mcp_execution_failed_after_cancel: "The MCP tool call ended with an error after a cancel was requested."
   mcp_cancel_already_finished: "The MCP tool call already finished."
@@ -6758,7 +6758,7 @@ updates:
     hours: "%{count} h ago"
     days: "%{count} d ago"
   toast:
-    title: "DBFlux %{version} is available"
+    title: "PSQL Mini UI %{version} is available"
     download_body: "You have %{current}. The download page opens in your browser."
     nix_body: "You have %{current}. Installed with Nix, so update it with your usual rebuild."
     aur_body: "You have %{current}. Installed from the AUR, so update it with your AUR helper."
@@ -6778,8 +6778,8 @@ updates:
   whats_new:
     title: What is new
     releases_since:
-      one: "1 release since you last opened DBFlux"
-      many: "%{count} releases since you last opened DBFlux"
+      one: "1 release since you last opened PSQL Mini UI"
+      many: "%{count} releases since you last opened PSQL Mini UI"
     this_release: The version you are running
     unreleased: Unreleased
     show_after_update: Show what is new after each update
@@ -6787,7 +6787,7 @@ updates:
     close: Close
     empty: No changes are listed for this version.
   welcome:
-    title: Welcome to DBFlux
+    title: Welcome to PSQL Mini UI
     tagline: A keyboard-first client for SQL, documents, key-value, time series and object storage.
     telemetry_save_failed: Could not save the telemetry disclosure acknowledgement.
     telemetry_heading: Usage statistics
@@ -6802,7 +6802,7 @@ updates:
     whats_new: What is new
     updates: Updates
     notify: Tell me when a new version is out
-    notify_hint: At startup DBFlux asks GitHub for the latest release. Nothing about you is sent.
+    notify_hint: At startup PSQL Mini UI asks GitHub for the latest release. Nothing about you is sent.
     show_whats_new: Show what is new after each update
     show_whats_new_hint: Opens this changelog once, the first time a new version starts.
     change_later: "Change these later in Settings › Updates & privacy"

@@ -187,7 +187,7 @@ fn check_owner(
 ) -> Result<(), DbError> {
     if file_uid != process_uid {
         return Err(error(format!(
-            "{label} '{display_path}' is owned by another user; DBFlux only reads files owned by the user it runs as"
+            "{label} '{display_path}' is owned by another user; PSQL Mini UI only reads files owned by the user it runs as"
         )));
     }
 

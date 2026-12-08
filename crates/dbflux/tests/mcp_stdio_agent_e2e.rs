@@ -55,7 +55,7 @@ impl StdioAgent {
         let home = tempfile::tempdir().expect("create the isolated home");
         seed_settings_database(home.path());
 
-        let child = Command::new(env!("CARGO_BIN_EXE_dbflux"))
+        let child = Command::new(env!("CARGO_BIN_EXE_psql-mini-ui"))
             .args(["mcp", "--client-id", AGENT])
             .env("HOME", home.path())
             .env("XDG_DATA_HOME", home.path())

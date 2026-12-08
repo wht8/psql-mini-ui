@@ -267,7 +267,7 @@ pub(crate) fn frameless_single_line_completion_editor_sized(
 const EDITOR_LINE_HEIGHT: f32 = 1.5;
 
 /// The vertical padding gpui-component's `Size::Medium` input frame adds.
-const EDITOR_INPUT_PADDING_Y: Pixels = px(8.0); // guardrail-allow: gpui-component's input padding, not a DBFlux token
+const EDITOR_INPUT_PADDING_Y: Pixels = px(8.0); // guardrail-allow: gpui-component's input padding, not a PSQL Mini UI token
 
 #[cfg(test)]
 mod single_line_editor_geometry_tests {

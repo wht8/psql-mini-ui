@@ -67,13 +67,13 @@ impl RootSectionCallError {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ListRootSectionsParams {
-    #[schemars(description = "Connection ID from DBFlux configuration")]
+    #[schemars(description = "Connection ID from PSQL Mini UI configuration")]
     pub connection_id: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ListRootSectionItemsParams {
-    #[schemars(description = "Connection ID from DBFlux configuration")]
+    #[schemars(description = "Connection ID from PSQL Mini UI configuration")]
     pub connection_id: String,
 
     #[schemars(
@@ -89,7 +89,7 @@ pub struct ListRootSectionItemsParams {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct RunRootSectionActionParams {
-    #[schemars(description = "Connection ID from DBFlux configuration")]
+    #[schemars(description = "Connection ID from PSQL Mini UI configuration")]
     pub connection_id: String,
 
     #[schemars(description = "Section ID from list_root_sections")]

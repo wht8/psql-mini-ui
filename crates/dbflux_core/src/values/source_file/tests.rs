@@ -32,7 +32,7 @@ fn file_owned_by_another_user_is_rejected() {
         assert_eq!(
             message,
             format!(
-                "{label} '/run/secrets/db' is owned by another user; DBFlux only reads files owned by the user it runs as"
+                "{label} '/run/secrets/db' is owned by another user; PSQL Mini UI only reads files owned by the user it runs as"
             )
         );
     }

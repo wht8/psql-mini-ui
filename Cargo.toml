@@ -60,7 +60,7 @@ edition = "2024"
 rust-version = "1.94.1"
 version = "0.13.0-dev.0"
 authors = ["Ignacio Perez <ignacio@feuer.me>"]
-description = "A fast, keyboard-first database client"
+description = "A keyboard-first PostgreSQL and SQLite client"
 repository = "https://github.com/wht8/psql-mini-ui"
 homepage = "https://github.com/wht8/psql-mini-ui"
 documentation = "https://github.com/wht8/psql-mini-ui#readme"
@@ -253,3 +253,17 @@ debug = false
 [profile.release]
 lto = "thin"
 strip = "symbols"
+
+# Distribution build: release plus whole-program optimization. Fat LTO and a
+# single codegen unit let LLVM inline and drop dead code across every crate,
+# which makes the binary faster and smaller at the cost of a much slower and
+# more memory-hungry final link. `panic` stays at `unwind` for the same reason
+# as in `release`. Build with `cargo build -p dbflux --profile dist`.
+[profile.dist]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = false
+strip = "symbols"
+incremental = false

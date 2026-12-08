@@ -28,9 +28,14 @@ They are not covered by the code license. See [TRADEMARK.md](TRADEMARK.md).
 - The DBFlux name stays in source files, commit history, and documentation
   only to show where the code comes from. The upstream trademark policy
   permits this.
-- This repository does not publish builds. Before any build is published, the
-  display name, window title, bundle identifier, and icons must be changed so
-  that the build does not present itself as DBFlux.
+- A build of this fork presents itself as **PSQL Mini UI**: the window title,
+  the executable (`psql-mini-ui.exe`), its version resource, the application
+  id and the icon all use that name. The icon is a new design, not derived
+  from the DBFlux logo. The DBFlux logo files are removed.
+- Internal names that a user does not see are unchanged: the crate names, the
+  data directory, `dbflux.db` and the keyring service name. Keeping them lets
+  an existing setup keep its connections and settings.
+- This repository does not publish builds.
 
 ## License
 

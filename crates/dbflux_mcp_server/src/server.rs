@@ -808,7 +808,7 @@ async fn validate_connection_hook_phase(
     {
         record_hook_execution_failure(state, profile, phase, index).await;
         return Err(format!(
-            "{} hook #{} must set a ready signal before DBFlux can continue connecting",
+            "{} hook #{} must set a ready signal before PSQL Mini UI can continue connecting",
             phase.label(),
             index + 1
         ));
@@ -2240,7 +2240,7 @@ impl ServerHandler for DbFluxServer {
 
     fn get_info(&self) -> ServerInfo {
         ServerInfo::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
-            "DBFlux MCP Server - AI-powered database client with governance controls.\n\
+            "PSQL Mini UI MCP Server - AI-powered database client with governance controls.\n\
              \n\
              Supports multiple database types:\n\
              • PostgreSQL, MySQL/MariaDB\n\
@@ -2252,7 +2252,7 @@ impl ServerHandler for DbFluxServer {
              Approvals: a policy can require a person to approve a call. Such a call does not \
              run; it returns a normal (non-error) result whose structured content has code \
              \"approval_required\", a \"pending_id\" and \"wait_tool\". Then: (1) tell the user \
-             that pending execution <pending_id> is waiting for their approval in DBFlux \
+             that pending execution <pending_id> is waiting for their approval in PSQL Mini UI \
              (Workspace > Pending Approvals); (2) never call approve_execution or \
              reject_execution, which are always denied to MCP clients; (3) call \
              wait_for_approval with the pending_id instead of polling get_pending_execution: it \

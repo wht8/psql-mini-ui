@@ -24,7 +24,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", icon.display());
 
     let out_dir = PathBuf::from(env_var("OUT_DIR"));
-    let script = out_dir.join("dbflux.rc");
+    let script = out_dir.join("psql-mini-ui.rc");
     let resource = ResourceScript::new(&icon, &version, identity).render();
 
     #[expect(
@@ -94,20 +94,20 @@ impl ChannelIdentity {
     fn from_version(version: &str) -> Self {
         if version.contains("-nightly") {
             Self {
-                product_name: "DBFlux Nightly",
-                icon_file: "dbflux-nightly.ico",
+                product_name: "PSQL Mini UI Nightly",
+                icon_file: "psql-mini-ui-nightly.ico",
                 prerelease: true,
             }
         } else if version.contains("-rc") {
             Self {
-                product_name: "DBFlux",
-                icon_file: "dbflux.ico",
+                product_name: "PSQL Mini UI",
+                icon_file: "psql-mini-ui.ico",
                 prerelease: true,
             }
         } else {
             Self {
-                product_name: "DBFlux",
-                icon_file: "dbflux.ico",
+                product_name: "PSQL Mini UI",
+                icon_file: "psql-mini-ui.ico",
                 prerelease: false,
             }
         }
@@ -148,9 +148,9 @@ impl<'a> ResourceScript<'a> {
             ("CompanyName", company.as_str()),
             ("FileDescription", description.as_str()),
             ("FileVersion", self.version),
-            ("InternalName", "dbflux"),
+            ("InternalName", "psql-mini-ui"),
             ("LegalCopyright", "MIT OR Apache-2.0"),
-            ("OriginalFilename", "dbflux.exe"),
+            ("OriginalFilename", "psql-mini-ui.exe"),
             ("ProductName", self.identity.product_name),
             ("ProductVersion", self.version),
         ];

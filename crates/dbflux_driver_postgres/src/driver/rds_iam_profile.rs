@@ -99,7 +99,9 @@ fn bind_rds_iam_profile(
         Ok(())
     }
     #[cfg(not(feature = "aws"))]
-    Err(invalid("RDS IAM requires a DBFlux build with AWS support."))
+    Err(invalid(
+        "RDS IAM requires a PSQL Mini UI build with AWS support.",
+    ))
 }
 
 pub(super) fn rds_iam_endpoint(profile: &ConnectionProfile) -> Result<RdsIamEndpoint, DbError> {

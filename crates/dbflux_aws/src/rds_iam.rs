@@ -1,7 +1,7 @@
 //! RDS signs the database endpoint, even when the socket uses a local forward.
 #![allow(
     clippy::result_large_err,
-    reason = "The driver boundary returns DBFlux database errors."
+    reason = "The driver boundary returns PSQL Mini UI database errors."
 )]
 
 use aws_sdk_rds::auth_token::{AuthTokenGenerator, Config};

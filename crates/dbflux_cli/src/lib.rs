@@ -20,7 +20,7 @@ use std::path::PathBuf;
 /// running instance, and no arguments at all focus it (or start the GUI).
 #[derive(Debug, Parser)]
 #[command(
-    name = "dbflux",
+    name = "psql-mini-ui",
     version,
     about,
     args_conflicts_with_subcommands = true

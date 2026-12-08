@@ -857,7 +857,7 @@ impl DbDriver for PostgresDriver {
             return rds_iam::connect(profile);
             #[cfg(not(feature = "aws"))]
             return Err(DbError::InvalidProfile(
-                "RDS IAM requires a DBFlux build with AWS support.".into(),
+                "RDS IAM requires a PSQL Mini UI build with AWS support.".into(),
             ));
         }
         let config = extract_postgres_config(&profile.config)?;

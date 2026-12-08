@@ -9,7 +9,7 @@ homepage.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "dbflux"
+name = "psql-mini-ui"
 path = "src/main.rs"
 
 [dependencies]

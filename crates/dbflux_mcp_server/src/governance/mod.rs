@@ -809,7 +809,7 @@ pub fn approval_required_message(
 ) -> String {
     format!(
         "Waiting for approval: '{tool_id}' ({classification:?}) is queued as pending execution \
-         {pending_id}; it has NOT run. Tell the user it is waiting in DBFlux (Workspace > \
+         {pending_id}; it has NOT run. Tell the user it is waiting in PSQL Mini UI (Workspace > \
          Pending Approvals); never call approve_execution or reject_execution, they are always \
          denied to MCP clients. Call wait_for_approval with {{\"pending_id\": \"{pending_id}\"}} \
          (it waits a bounded time; call it again while the status is 'still_pending'). When the \

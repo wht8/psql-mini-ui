@@ -696,7 +696,7 @@ fn a_savepoint_outside_a_transaction_explains_the_precautionary_rollback() {
 
     assert!(
         outcome.ends_with(
-            "The script used SAVEPOINT outside a transaction, so DBFlux issued a ROLLBACK in case one was left open. Changes the database had already committed stay."
+            "The script used SAVEPOINT outside a transaction, so PSQL Mini UI issued a ROLLBACK in case one was left open. Changes the database had already committed stay."
         ),
         "{outcome}"
     );

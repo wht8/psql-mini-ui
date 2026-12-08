@@ -22,8 +22,7 @@ use quick_xml::events::{BytesStart, Event};
 
 use crate::pipeline::TransferError;
 
-const EXPECTED_SHAPE: &str =
-    "expected <rows><row><field name=\"...\">text</field></row></rows>, the shape DBFlux exports";
+const EXPECTED_SHAPE: &str = "expected <rows><row><field name=\"...\">text</field></row></rows>, the shape PSQL Mini UI exports";
 
 /// One `<row>`: its fields in document order. `None` is a NULL
 /// (`null="true"`); `Some("")` is a real empty string.

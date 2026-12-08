@@ -37,7 +37,7 @@ pub struct RequestExecutionParams {
     #[schemars(description = "Tool ID to execute (e.g., 'delete_records', 'drop_table')")]
     pub tool_id: String,
 
-    #[schemars(description = "Connection ID from DBFlux configuration")]
+    #[schemars(description = "Connection ID from PSQL Mini UI configuration")]
     pub connection_id: String,
 
     #[schemars(description = "Tool parameters as JSON object")]
@@ -87,7 +87,7 @@ pub struct RejectExecutionParams {
 #[tool_router(router = approval_router, vis = "pub")]
 impl DbFluxServer {
     #[tool(
-        description = "Queue an operation for approval by a person in DBFlux and return its pending_id. Tell the user to approve it in DBFlux (Workspace > Pending Approvals), wait (MCP clients cannot approve), call wait_for_approval with the pending_id (it waits a bounded time and says when a decision was made), and once approved call the target tool itself with exactly the same params to run it once"
+        description = "Queue an operation for approval by a person in PSQL Mini UI and return its pending_id. Tell the user to approve it in PSQL Mini UI (Workspace > Pending Approvals), wait (MCP clients cannot approve), call wait_for_approval with the pending_id (it waits a bounded time and says when a decision was made), and once approved call the target tool itself with exactly the same params to run it once"
     )]
     async fn request_execution(
         &self,
@@ -142,7 +142,7 @@ impl DbFluxServer {
     }
 
     #[tool(
-        description = "List executions still waiting for a person to approve or reject them in DBFlux. An execution disappears from this list once it is approved, rejected or expired"
+        description = "List executions still waiting for a person to approve or reject them in PSQL Mini UI. An execution disappears from this list once it is approved, rejected or expired"
     )]
     async fn list_pending_executions(
         &self,
@@ -189,7 +189,7 @@ impl DbFluxServer {
     }
 
     #[tool(
-        description = "Check a pending execution by pending_id. While it is returned with status 'pending', it is still waiting for a person to approve it in DBFlux. Status 'approved' means a person approved it: repeat the identical original call (same tool, same arguments) to run it once. Status 'rejected' means a person rejected it; 'reason' carries what they wrote, if anything: do not repeat the call unchanged. Status 'expired' means nobody decided in time: repeating the call queues a new request. Prefer wait_for_approval over polling this tool"
+        description = "Check a pending execution by pending_id. While it is returned with status 'pending', it is still waiting for a person to approve it in PSQL Mini UI. Status 'approved' means a person approved it: repeat the identical original call (same tool, same arguments) to run it once. Status 'rejected' means a person rejected it; 'reason' carries what they wrote, if anything: do not repeat the call unchanged. Status 'expired' means nobody decided in time: repeating the call queues a new request. Prefer wait_for_approval over polling this tool"
     )]
     async fn get_pending_execution(
         &self,
@@ -234,7 +234,7 @@ impl DbFluxServer {
     }
 
     #[tool(
-        description = "Wait, without polling, until a pending execution is decided by a person in DBFlux or timeout_secs (default 60, max 120) elapse. Returns status 'approved' (repeat the identical original call to run it once), 'rejected' (with 'reason'; do not retry), 'expired' (do not retry; repeating the original call queues a new request), 'still_pending' (call wait_for_approval again) or 'not_found'. Use the pending_id from the approval_required result"
+        description = "Wait, without polling, until a pending execution is decided by a person in PSQL Mini UI or timeout_secs (default 60, max 120) elapse. Returns status 'approved' (repeat the identical original call to run it once), 'rejected' (with 'reason'; do not retry), 'expired' (do not retry; repeating the original call queues a new request), 'still_pending' (call wait_for_approval again) or 'not_found'. Use the pending_id from the approval_required result"
     )]
     async fn wait_for_approval(
         &self,
@@ -286,7 +286,7 @@ impl DbFluxServer {
     }
 
     #[tool(
-        description = "Always denied over MCP: pending executions are approved by a person in DBFlux (Pending Approvals), never by an MCP client"
+        description = "Always denied over MCP: pending executions are approved by a person in PSQL Mini UI (Pending Approvals), never by an MCP client"
     )]
     async fn approve_execution(
         &self,
@@ -360,7 +360,7 @@ impl DbFluxServer {
     }
 
     #[tool(
-        description = "Always denied over MCP: pending executions are rejected by a person in DBFlux (Pending Approvals), never by an MCP client"
+        description = "Always denied over MCP: pending executions are rejected by a person in PSQL Mini UI (Pending Approvals), never by an MCP client"
     )]
     async fn reject_execution(
         &self,
@@ -562,12 +562,12 @@ fn pending_execution_status_response(
         ApprovalState::Pending => serde_json::to_value(execution).ok(),
         ApprovalState::Approved => Some(outcome(
             "approved",
-            "A person approved this execution in DBFlux. Repeat the identical original call \
+            "A person approved this execution in PSQL Mini UI. Repeat the identical original call \
              (same tool, same arguments) to run it once.",
         )),
         ApprovalState::Rejected => Some(outcome(
             "rejected",
-            "A person rejected this execution in DBFlux. It will not run. \
+            "A person rejected this execution in PSQL Mini UI. It will not run. \
              Repeating the identical call queues a new request.",
         )),
         ApprovalState::Expired => Some(outcome(

@@ -212,7 +212,7 @@ fn emit_system_startup(audit_service: &AuditService) {
         EventOutcome::Success,
     )
     .with_typed_action(SYSTEM_STARTUP)
-    .with_summary("DBFlux application started")
+    .with_summary("PSQL Mini UI application started")
     .with_actor_id("system");
 
     if let Err(e) = audit_service.record(event) {
@@ -224,12 +224,14 @@ fn emit_system_startup(audit_service: &AuditService) {
 /// dialog and in the audit log when it is still reachable, so the user
 /// learns why the window never opened.
 fn report_startup_failure(error: &dbflux_storage::error::StorageError) {
-    let message = format!("DBFlux could not start: {error}");
-    eprintln!("{message}\nCheck that the DBFlux data directory is accessible and not corrupted.");
+    let message = format!("PSQL Mini UI could not start: {error}");
+    eprintln!(
+        "{message}\nCheck that the PSQL Mini UI data directory is accessible and not corrupted."
+    );
 
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
-        .set_title("DBFlux could not start")
+        .set_title("PSQL Mini UI could not start")
         .set_description(&message)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
@@ -249,7 +251,9 @@ fn record_startup_failure(message: &str) {
     {
         Ok(service) => service,
         Err(error) => {
-            eprintln!("DBFlux: the startup failure was not written to the audit log: {error}");
+            eprintln!(
+                "PSQL Mini UI: the startup failure was not written to the audit log: {error}"
+            );
             return;
         }
     };
@@ -265,7 +269,7 @@ fn record_startup_failure(message: &str) {
     .with_actor_id("system");
 
     if let Err(error) = audit_service.record(event) {
-        eprintln!("DBFlux: the startup failure was not written to the audit log: {error}");
+        eprintln!("PSQL Mini UI: the startup failure was not written to the audit log: {error}");
     }
 }
 
@@ -279,7 +283,7 @@ fn emit_system_shutdown(audit_service: &AuditService) {
         EventOutcome::Success,
     )
     .with_typed_action(SYSTEM_SHUTDOWN)
-    .with_summary("DBFlux application initiating shutdown")
+    .with_summary("PSQL Mini UI application initiating shutdown")
     .with_actor_id("system");
 
     if let Err(e) = audit_service.record(event) {
@@ -563,7 +567,7 @@ fn run_gui() {
             Err(error) => {
                 log::error!("Failed to open main window: {error:#}");
                 eprintln!(
-                    "DBFlux: failed to open the main window: {error:#}\n\
+                    "PSQL Mini UI: failed to open the main window: {error:#}\n\
                      If this mentions GPU adapters, check that a Vulkan driver works on this \
                      system, for example with `vulkaninfo --summary`."
                 );
