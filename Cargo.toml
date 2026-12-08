@@ -82,9 +82,9 @@ rust-version = "1.94.1"
 version = "0.13.0-dev.0"
 authors = ["Ignacio Perez <ignacio@feuer.me>"]
 description = "A fast, keyboard-first database client"
-repository = "https://github.com/0xErwin1/dbflux"
-homepage = "https://dbflux.dev"
-documentation = "https://docs.dbflux.dev/"
+repository = "https://github.com/wht8/psql-mini-ui"
+homepage = "https://github.com/wht8/psql-mini-ui"
+documentation = "https://github.com/wht8/psql-mini-ui#readme"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
